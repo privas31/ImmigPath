@@ -4,7 +4,7 @@
 <meta charset="UTF-8"/>
 <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
 <title>ImmigPath Services — Tu oficina, organizada.</title>
-<meta name="description" content="La plataforma creada para oficinas de servicios de inmigracion. Monitor de casos, notaria, portal del cliente y mas."/>
+<meta name="description" content="La plataforma creada para oficinas de servicios de inmigracion. Monitor de casos USCIS y EOIR, portal del cliente, cobros y nomina en un solo lugar."/>
 <style>
 *{margin:0;padding:0;box-sizing:border-box;}
 :root{
@@ -124,7 +124,7 @@ nav{position:fixed;top:0;left:0;right:0;z-index:100;background:rgba(13,27,46,0.9
 .plan-price span{font-size:16px;font-weight:400;color:var(--dgray);}
 .plan-div{height:1px;background:var(--mgray);margin:22px 0;}
 .plan-feats{list-style:none;display:flex;flex-direction:column;gap:11px;margin-bottom:28px;}
-.plan-feats li{display:flex;align-items:flex-start;gap:10px;font-size:14px;color:var(--dgray);}
+.plan-feats li{display:flex;align-items:flex-start;gap:10px;text-align:left;font-size:14px;color:var(--dgray);}
 .plan-feats li .ck{color:var(--green, #16A34A);font-weight:700;flex-shrink:0;}
 .plan-feats li .cx{color:var(--mgray);flex-shrink:0;}
 .plan-feats li .no{color:#C4C9D4;}
@@ -187,6 +187,8 @@ body.lang-en [data-lang="en"]{display:block;}
 body.lang-en span[data-lang="en"]{display:inline;}
 body.lang-en span[data-lang="es"]{display:none;}
 span[data-lang="en"]{display:none;}
+body:not(.lang-en) [data-lang="en"]{display:none!important;}
+body.lang-en [data-lang="es"]{display:none!important;}
 @media(max-width:768px){.nav-links{display:none;}.hero-stat{padding:0 20px;}.steps-grid{grid-template-columns:1fr 1fr;}.footer-top{gap:28px;}}
 </style>
 </head>
@@ -237,9 +239,9 @@ span[data-lang="en"]{display:none;}
     </div>
     <div class="hero-stats">
       <div class="hero-stat">
-        <div class="hero-stat-num">-70%</div>
-        <div class="hero-stat-label" data-lang="es">Menos llamadas</div>
-        <div class="hero-stat-label" data-lang="en">Fewer calls</div>
+        <div class="hero-stat-num">24/7</div>
+        <div class="hero-stat-label" data-lang="es">Tu cliente ve su caso</div>
+        <div class="hero-stat-label" data-lang="en">Clients see their case</div>
       </div>
       <div class="hero-stat">
         <div class="hero-stat-num">1</div>
@@ -248,8 +250,8 @@ span[data-lang="en"]{display:none;}
       </div>
       <div class="hero-stat">
         <div class="hero-stat-num">15</div>
-        <div class="hero-stat-label" data-lang="es">Dias de demo gratis</div>
-        <div class="hero-stat-label" data-lang="en">Days free demo</div>
+        <div class="hero-stat-label" data-lang="es">Dias de prueba gratis</div>
+        <div class="hero-stat-label" data-lang="en">Days free trial</div>
       </div>
     </div>
   </div>
@@ -305,7 +307,7 @@ span[data-lang="en"]{display:none;}
       <p style="color:rgba(255,255,255,0.5);font-size:16px;margin-top:10px;" data-lang="en">Each module was built from the real experience of Hispanic service offices.</p>
     </div>
     <div class="mods-grid">
-      <div class="mod-card blue-mod fade-in">
+      <div class="mod-card blue-mod fade-in" style="grid-column:1/-1;max-width:640px;margin:0 auto;width:100%;">
         <div class="mod-icon blue">🏛</div>
         <h3 data-lang="es">Monitor de Inmigracion</h3>
         <h3 data-lang="en">Immigration Monitor</h3>
@@ -321,23 +323,6 @@ span[data-lang="en"]{display:none;}
         </ul>
         <span class="mod-badge" data-lang="es">Incluido en todos los planes</span>
         <span class="mod-badge" data-lang="en">Included in all plans</span>
-      </div>
-      <div class="mod-card gold-mod fade-in">
-        <div class="mod-icon gold">📋</div>
-        <h3 data-lang="es">Modulo de Notaria</h3>
-        <h3 data-lang="en">Notary Module</h3>
-        <div class="mod-desc" data-lang="es">Gestiona todos tus documentos notariales con seguimiento completo del estado de cada tramite.</div>
-        <div class="mod-desc" data-lang="en">Manage all your notary documents with complete status tracking for each document.</div>
-        <ul class="feat-list">
-          <li data-lang="es">Apostillas, poderes notariales, traducciones</li><li data-lang="en">Apostilles, notarial powers, translations</li>
-          <li data-lang="es">Cartas, affidavits, declaraciones juradas</li><li data-lang="en">Letters, affidavits, sworn statements</li>
-          <li data-lang="es">Actas de nacimiento, matrimonio y divorcio</li><li data-lang="en">Birth, marriage and divorce certificates</li>
-          <li data-lang="es">Estados: Recibido, En proceso, Listo, Entregado</li><li data-lang="en">Status: Received, In progress, Ready, Delivered</li>
-          <li data-lang="es">Contador de dias hasta la fecha de entrega</li><li data-lang="en">Day countdown to delivery date</li>
-          <li data-lang="es">Control de pagos por documento</li><li data-lang="en">Payment control per document</li>
-        </ul>
-        <span class="mod-badge" data-lang="es">Plan Profesional y Premium</span>
-        <span class="mod-badge" data-lang="en">Professional and Premium plans</span>
       </div>
     </div>
     <div class="soon-grid" style="margin-top:24px;">
@@ -375,11 +360,16 @@ span[data-lang="en"]{display:none;}
     <h2 class="sec-title" data-lang="en">Plans for every office</h2>
     <p class="sec-sub" style="margin:0 auto;" data-lang="es">Sin contratos anuales. Cancela cuando quieras. Precios en USD.</p>
     <p class="sec-sub" style="margin:0 auto;" data-lang="en">No annual contracts. Cancel anytime. Prices in USD.</p>
+    <div class="fade-in" style="max-width:720px;margin:32px auto 0;background:linear-gradient(135deg,var(--navy),#1e3a6e);border:2px solid var(--gold);border-radius:16px;padding:22px 26px;color:#fff;">
+      <div style="font-size:12px;font-weight:700;letter-spacing:0.08em;color:var(--gold2);text-transform:uppercase;margin-bottom:6px;"><span data-lang="es">Oferta Oficina Fundadora</span><span data-lang="en">Founding Office Offer</span></div>
+      <p style="font-size:17px;line-height:1.5;margin:0;" data-lang="es">Plan Profesional a <strong>$197/mes</strong> con precio fijo por 12 meses. Solo para las primeras <strong>10 oficinas</strong>.</p>
+      <p style="font-size:17px;line-height:1.5;margin:0;" data-lang="en">Professional Plan at <strong>$197/mo</strong>, price locked for 12 months. Only for the first <strong>10 offices</strong>.</p>
+    </div>
     <div class="plans-grid">
       <div class="plan-card fade-in">
         <div class="plan-name" data-lang="es">Plan Basico</div><div class="plan-name" data-lang="en">Basic Plan</div>
         <div class="plan-desc" data-lang="es">Para oficinas que estan comenzando</div><div class="plan-desc" data-lang="en">For offices just starting out</div>
-        <div class="plan-price">$249<span data-lang="es">/mes</span><span data-lang="en">/mo</span></div>
+        <div class="plan-price">$147<span data-lang="es">/mes</span><span data-lang="en">/mo</span></div>
         <div class="plan-div"></div>
         <ul class="plan-feats">
           <li><span class="ck">✓</span><span data-lang="es">Monitor de casos completo</span><span data-lang="en">Full case monitor</span></li>
@@ -388,8 +378,7 @@ span[data-lang="en"]{display:none;}
           <li><span class="ck">✓</span><span data-lang="es">Control de nomina por periodo</span><span data-lang="en">Payroll control by period</span></li>
           <li><span class="ck">✓</span><span data-lang="es">Dashboard basico</span><span data-lang="en">Basic dashboard</span></li>
           <li><span class="cx">✗</span><span class="no" data-lang="es">Formulario I-589 digital</span><span class="no" data-lang="en">Digital I-589 form</span></li>
-          <li><span class="cx">✗</span><span class="no" data-lang="es">Alertas WhatsApp</span><span class="no" data-lang="en">WhatsApp alerts</span></li>
-          <li><span class="cx">✗</span><span class="no" data-lang="es">Modulo de Notaria</span><span class="no" data-lang="en">Notary module</span></li>
+          <li><span class="cx">✗</span><span class="no" data-lang="es">Avisos por WhatsApp</span><span class="no" data-lang="en">WhatsApp notices</span></li>
         </ul>
         <button class="btn-plan" onclick="scroll2('contacto')" data-lang="es">Comenzar demo gratis</button>
         <button class="btn-plan" onclick="scroll2('contacto')" data-lang="en">Start free demo</button>
@@ -399,34 +388,31 @@ span[data-lang="en"]{display:none;}
         <div class="plan-badge" data-lang="en">MOST POPULAR</div>
         <div class="plan-name" data-lang="es">Plan Profesional</div><div class="plan-name" data-lang="en">Professional Plan</div>
         <div class="plan-desc" data-lang="es">Para oficinas que quieren el sistema completo</div><div class="plan-desc" data-lang="en">For offices that want the full system</div>
-        <div class="plan-price">$647<span data-lang="es">/mes</span><span data-lang="en">/mo</span></div>
+        <div class="plan-price">$297<span data-lang="es">/mes</span><span data-lang="en">/mo</span></div>
         <div class="plan-div"></div>
         <ul class="plan-feats">
           <li><span class="ck">✓</span><span data-lang="es">Todo el Plan Basico</span><span data-lang="en">Everything in Basic</span></li>
           <li><span class="ck">✓</span><span data-lang="es">Formulario I-589 digital (5 pasos)</span><span data-lang="en">Digital I-589 form (5 steps)</span></li>
           <li><span class="ck">✓</span><span data-lang="es">App movil instalable (PWA)</span><span data-lang="en">Installable mobile app (PWA)</span></li>
-          <li><span class="ck">✓</span><span data-lang="es">Alertas WhatsApp automaticas</span><span data-lang="en">Automatic WhatsApp alerts</span></li>
+          <li><span class="ck">✓</span><span data-lang="es">Avisos por WhatsApp (un clic desde tu telefono)</span><span data-lang="en">WhatsApp notices (one click from your phone)</span></li>
           <li><span class="ck">✓</span><span data-lang="es">Chat cliente-oficina</span><span data-lang="en">Client-office chat</span></li>
           <li><span class="ck">✓</span><span data-lang="es">Historial de cambios completo</span><span data-lang="en">Full change history</span></li>
           <li><span class="ck">✓</span><span data-lang="es">Dashboard avanzado</span><span data-lang="en">Advanced dashboard</span></li>
           <li><span class="ck">✓</span><span data-lang="es">Soporte por WhatsApp</span><span data-lang="en">WhatsApp support</span></li>
-          <li><span class="cx">✗</span><span class="no" data-lang="es">Modulo de Notaria</span><span class="no" data-lang="en">Notary module</span></li>
-          <li><span class="cx">✗</span><span class="no" data-lang="es">WhatsApp automatico (Twilio)</span><span class="no" data-lang="en">Automatic WhatsApp (Twilio)</span></li>
+          <li><span class="cx">✗</span><span class="no" data-lang="es">WhatsApp 100% automatico</span><span class="no" data-lang="en">100% automatic WhatsApp</span></li>
         </ul>
         <button class="btn-plan featured" onclick="scroll2('contacto')" data-lang="es">Comenzar demo gratis</button>
         <button class="btn-plan featured" onclick="scroll2('contacto')" data-lang="en">Start free demo</button>
       </div>
       <div class="plan-card fade-in">
         <div class="plan-name" data-lang="es">Plan Premium</div><div class="plan-name" data-lang="en">Premium Plan</div>
-        <div class="plan-desc" data-lang="es">Para oficinas con multiples modulos</div><div class="plan-desc" data-lang="en">For offices with multiple modules</div>
-        <div class="plan-price">$1,299<span data-lang="es">/mes</span><span data-lang="en">/mo</span></div>
+        <div class="plan-desc" data-lang="es">Para oficinas que quieren todo automatizado</div><div class="plan-desc" data-lang="en">For offices that want everything automated</div>
+        <div class="plan-price">$497<span data-lang="es">/mes</span><span data-lang="en">/mo</span></div>
         <div class="plan-div"></div>
         <ul class="plan-feats">
           <li><span class="ck">✓</span><span data-lang="es">Todo el Plan Profesional</span><span data-lang="en">Everything in Professional</span></li>
-          <li><span class="ck">✓</span><span data-lang="es">Modulo de Notaria completo</span><span data-lang="en">Full Notary module</span></li>
-          <li><span class="ck">✓</span><span data-lang="es">WhatsApp automatico (Twilio)</span><span data-lang="en">Automatic WhatsApp (Twilio)</span></li>
-          <li><span class="ck">✓</span><span data-lang="es">Modulo de Taxes</span><span data-lang="en">Taxes module</span></li>
-          <li><span class="ck">✓</span><span data-lang="es">Modulo de Seguros</span><span data-lang="en">Insurance module</span></li>
+          <li><span class="ck">✓</span><span data-lang="es">WhatsApp 100% automatico (se envia solo)</span><span data-lang="en">100% automatic WhatsApp (sends on its own)</span></li>
+          <li><span class="ck">✓</span><span data-lang="es">Modulos de Taxes y Seguros cuando se lancen (proximamente, sin costo extra)</span><span data-lang="en">Taxes and Insurance modules when launched (coming soon, no extra cost)</span></li>
           <li><span class="ck">✓</span><span data-lang="es">Reporte semanal automatico</span><span data-lang="en">Automatic weekly report</span></li>
           <li><span class="ck">✓</span><span data-lang="es">Soporte prioritario 7 dias</span><span data-lang="en">Priority support 7 days</span></li>
         </ul>
@@ -457,16 +443,16 @@ span[data-lang="en"]{display:none;}
       </div>
       <select class="form-select" id="f-plan">
         <option value="">Selecciona un plan / Select a plan</option>
-        <option value="Basico">Plan Basico — $249/mes</option>
-        <option value="Profesional">Plan Profesional — $647/mes ⭐</option>
-        <option value="Premium">Plan Premium — $1,299/mes</option>
+        <option value="Basico">Plan Basico — $147/mes</option>
+        <option value="Fundadora">Oficina Fundadora — $197/mes (Profesional, 10 lugares) ⭐</option>
+        <option value="Profesional">Plan Profesional — $297/mes</option>
+        <option value="Premium">Plan Premium — $497/mes</option>
         <option value="No se">No se todavia / Not sure yet</option>
       </select>
       <select class="form-select" id="f-servicios">
         <option value="">Servicios que ofreces / Services you offer</option>
         <option value="Solo Inmigracion">Solo Inmigracion / Immigration only</option>
-        <option value="Inmigracion y Notaria">Inmigracion + Notaria</option>
-        <option value="Inmigracion Notaria Taxes Seguros">Inmigracion + Notaria + Taxes + Seguros</option>
+        <option value="Inmigracion y otros">Inmigracion + otros servicios (taxes, seguros, traducciones) / Immigration + other services</option>
       </select>
       <button class="btn-submit" onclick="submitDemo()">
         <span data-lang="es">Solicitar demo gratuita →</span>
@@ -508,10 +494,6 @@ span[data-lang="en"]{display:none;}
         <div class="faq-q" onclick="toggleFaq(this)"><span data-lang="es">¿Cuantos usuarios puedo agregar?</span><span data-lang="en">How many users can I add?</span><span class="faq-arrow">▼</span></div>
         <div class="faq-a"><p data-lang="es">Usuarios ilimitados. Puedes agregar todas las empleadas, recepcionistas y administradores que necesites sin costo adicional.</p><p data-lang="en">Unlimited users. Add all the employees, receptionists and administrators you need at no extra cost.</p></div>
       </div>
-      <div class="faq-item">
-        <div class="faq-q" onclick="toggleFaq(this)"><span data-lang="es">¿Los modulos de inmigracion y notaria estan separados?</span><span data-lang="en">Are immigration and notary modules separate?</span><span class="faq-arrow">▼</span></div>
-        <div class="faq-a"><p data-lang="es">Si. Cada modulo tiene sus propios clientes y registros. Pero todo esta en la misma plataforma con el mismo login. No necesitas abrir otro sistema.</p><p data-lang="en">Yes. Each module has its own clients and records. But everything is in the same platform with the same login. No need to open another system.</p></div>
-      </div>
     </div>
   </div>
 </section>
@@ -545,6 +527,8 @@ span[data-lang="en"]{display:none;}
       <p data-lang="es">Precios en USD. Facturacion mensual. Sin contratos anuales.</p>
       <p data-lang="en">Prices in USD. Monthly billing. No annual contracts.</p>
     </div>
+    <p style="font-size:12px;color:rgba(255,255,255,0.35);margin-top:18px;line-height:1.6;" data-lang="es">ImmigPath es un software de gestion para oficinas. No ofrece asesoria legal, no representa clientes ante USCIS ni EOIR y no sustituye a un abogado o representante acreditado.</p>
+    <p style="font-size:12px;color:rgba(255,255,255,0.35);margin-top:18px;line-height:1.6;" data-lang="en">ImmigPath is office management software. It does not provide legal advice, does not represent clients before USCIS or EOIR, and does not replace an attorney or accredited representative.</p>
   </div>
 </footer>
 
