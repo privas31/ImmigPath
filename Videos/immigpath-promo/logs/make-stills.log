@@ -1,0 +1,16 @@
+# make.py stills · 2026-11-29 23:15:25
+
+$ node /home/user/immigpath/Videos/immigpath-promo/tools/capture.mjs --url film.html --probe --params w=1080&h=1920
+[capture] renderer: canvas2d
+[capture] qc: text: cap height 16 px < 28 px for phone viewing at 1080x1920
+[capture] page: 1080x1920, 720 frames @ 24 fps
+[capture] meta: {"title":"ImmigPath","bounds":[0,3.9712087366592206,9.928021841648052,15.884834946636882,21.84164805162571,25.812856788284932,30],"vo":0,"palette":{"bg":"#0D1B2E","ink":"#F8F6F0","accent":"#F0D080","dim":"#122040"},"lookPalette":{"bg":"#f4f5f7","ink":"#111318","accent":"#2f6bff","dim":"#c9ced8"},"families":["Inter","Inter","JetBrains Mono"],"sfx":[]}
+
+$ node /home/user/immigpath/Videos/immigpath-promo/tools/capture.mjs --url film.html --out /home/user/immigpath/Videos/immigpath-promo/review/stills-4 --frames 103,156,216,312,684 --format jpeg --quality 0.9 --params w=540&h=960
+[capture] renderer: canvas2d
+[capture] qc: text: cap height 8 px < 14 px for phone viewing at 540x960
+[capture] page: 540x960, 720 frames @ 24 fps
+[capture] done: 5 rendered, 0 skipped, 0.9 s total, 5.79 fps, 1 worker(s)
+[capture] frames: /home/user/immigpath/Videos/immigpath-promo/review/stills-4/%06d.jpg
+
+$ ffmpeg -hide_banner -nostdin -loglevel error -y -f concat -safe 0 -i /home/user/immigpath/Videos/immigpath-promo/review/stills-4/frames.txt -vf scale=200:-2,pad=204:ih+4:2:2:black,tile=5x1 -frames:v 1 -update 1 -q:v 4 /home/user/immigpath/Videos/immigpath-promo/review/stills-4.jpg
