@@ -1,0 +1,5 @@
+{
+  "env": {
+    "CHROME_PATH": "/home/user/immigpath/.claude/cinecode-chrome.sh"
+  }
+}
