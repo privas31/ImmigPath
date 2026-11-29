@@ -113,7 +113,7 @@ const TYPE = {
 };
 
 // Cues are shared by picture and sound, so a hit on screen and its sound land on the same frame.
-const CUES = { ring: 0, cards: bar(2), grid: bar(5), portal: bar(7), silence: bar(11), logo: beat(53), end: DURATION };   // 0, 3.97, 9.93, 13.90, 21.84, 26.31: scene lengths 4 / 6 / 4 / 8 / 4.5 / 3.7
+const CUES = { ring: 0, cards: bar(2), grid: bar(5), portal: bar(7), silence: bar(11), logo: beat(52.5), end: DURATION };   // 0, 3.97, 9.93, 13.90, 21.84, 26.31: scene lengths 4 / 6 / 4 / 8 / 4.5 / 3.7
 
 // Narration: one row per line, dur measured from its WAV (ffprobe audio/vo/VO1.wav). The score ducks under each line in
 // renderAudio(); the WAVs are laid on top in the mix step. Empty = no narrator. Keep hits in the gaps between lines.
@@ -135,7 +135,7 @@ const SCENES = [
   { chapter: 'C1', from: CUES.ring, to: CUES.cards, draw: phoneRings, action: 'the desk phone rings and shakes while client questions pop around it', amb: { kind: 'room', gain: 0.05 } },
   { chapter: 'C1', from: CUES.cards, to: CUES.grid, draw: cardsForm, action: 'a question folds into a client card and twelve cards build themselves into a grid', in: { type: 'match' }, amb: { kind: 'room', gain: 0.035 } },
   { chapter: 'C1', from: CUES.grid, to: CUES.portal, draw: gridAlerts, action: 'one card opens into the asylum clock counting to day 152 while alerts pulse', in: { type: 'cut' }, amb: { kind: 'room', gain: 0.03 } },
-  { chapter: 'C1', from: CUES.portal, to: CUES.silence, draw: portalAtNight, action: 'a thumb scrolls the client portal and her case rows light up', in: { type: 'whip', dur: 0.3, dir: 1 }, amb: { kind: 'air', gain: 0.03 }, blur: true },
+  { chapter: 'C1', from: CUES.portal, to: CUES.silence, draw: portalAtNight, action: 'a thumb scrolls the client portal and her case rows light up', in: { type: 'dissolve', dur: 0.33 }, amb: { kind: 'air', gain: 0.03 } },
   { chapter: 'C1', from: CUES.silence, to: CUES.logo, draw: phoneRests, action: 'the desk phone gives half a ring and falls silent as the count lands on zero', in: { type: 'cut' }, amb: { kind: 'room', gain: 0.02 } },
   { chapter: 'C1', from: CUES.logo, to: CUES.end, draw: logoDraws, action: 'the gold line draws the ImmigPath wordmark and the call to action', in: { type: 'dissolve', dur: 0.4 }, amb: { kind: 'room', gain: 0.02 } },
 ];
@@ -151,10 +151,10 @@ const SFX = [
   { at: 1.75, voice: 'tick', gain: 0.35, wet: 0.15 },
   { at: 2.35, voice: 'tick', gain: 0.35, wet: 0.15 },
   { at: 2.95, voice: 'tick', gain: 0.35, wet: 0.15 },
-  { at: 13.75, voice: 'whoosh', dur: 0.3, gain: 0.3, wet: 0.2 },   // the whip into her phone (1 of 2)
+  { at: 17.1, voice: 'foley', kind: 'tap', gain: 0.45, wet: 0.2 },   // the notice lands on her screen
   { at: 22.2, voice: 'foley', kind: 'tap', gain: 0.4, wet: 0.35 },  // the handset settles in its cradle
   { at: 22.4, voice: 'tick', gain: 0.25, wet: 0.2 },                 // the counter lands on 0
-  { at: 25.91, voice: 'whoosh', dur: 0.8, gain: 0.25, wet: 0.25 },  // into the logo (2 of 2)
+  { at: 25.66, voice: 'whoosh', dur: 0.8, gain: 0.25, wet: 0.25 },  // into the logo (2 of 2)
 ];
 
 // One shared reverb space for the whole film (a generated, seeded impulse), so every sound sits in the same room.
@@ -207,7 +207,7 @@ function surface(g, S, x, y, w, h, r, fill = PANEL, alpha = 1) {
 }
 function ui(g, str, x, y, size, color, o = {}) {
   // left-aligned (or o.align) UI type in world units; y = the baseline
-  g.save(); g.scale(0.01, 0.01); g.globalAlpha = o.alpha ?? 1; g.fillStyle = color;
+  g.save(); g.scale(0.01, 0.01); g.globalAlpha *= o.alpha ?? 1; g.fillStyle = color;
   g.textAlign = o.align || 'left'; g.textBaseline = 'alphabetic';
   setType(g, TYPE, o.role || 'text', size * 100, { short: 200, weight: o.weight ?? 500, ...(o.track != null ? { track: o.track } : {}) });
   g.fillText(str, x * 100, y * 100); g.restore();
@@ -286,12 +286,12 @@ function phoneRings(g, k, t, S) {
   plane(g, S, cam, 0, (g) => { deskPhone(g, S, shake, 0.2, 1.15, ring, 0.8 + 0.4 * ring, t); });
   // near plane: the questions, one per ring, alternating sides
   const Q = [['¿Ya llegó mi permiso?', -0.13, -0.27, 0.0, 1], ['¿Cuándo es mi cita?', 0.14, -0.12, 0.55, -1], ['¿Cómo va mi caso?', -0.15, 0.48, 1.1, 1],
-             ['¿Ya pagué todo?', 0.16, 0.36, 1.7, -1], ['¿Me llegó carta?', -0.12, -0.42, 2.3, 1], ['¿Y mi biometría?', 0.15, 0.6, 2.9, -1]];
+             ['¿Ya pagué todo?', 0.16, 0.36, 1.7, -1], ['¿Me llegó alguna carta?', -0.12, -0.42, 2.3, 1], ['¿Y mi biometría?', 0.15, 0.6, 2.9, -1]];
   plane(g, S, cam, -0.12, (g) => { for (const [s, x, y, at, side] of Q) callBubble(g, S, s, x, y, MOTION.at(t, at, 0.3), side); });
   // the counter: a mono label and a giant number climbing 31 -> 47, ticking on every ring
   const n = Math.min(47, 31 + Math.floor(t * 4.2));
   plane(g, S, cam, -0.05, (g) => {
-    ui(g, 'LLAMADAS HOY', 0, -0.62, 0.026, INK3, { role: 'mono', align: 'center', track: 0.18 });
+    ui(g, 'LLAMADAS HOY', 0, -0.635, 0.036, INK2, { role: 'mono', align: 'center', track: 0.18 });
     text(g, S, String(n), 0, -0.53, 0.12, INK, 1, -0.045, { role: 'display', weight: 700 });
   });
 }
@@ -305,7 +305,8 @@ function clientPhone(g, S, x, y, sc, scroll, t, k) {
   rr(g, -W2, -H2, W2 * 2, H2 * 2, 0.07); glowLine(g, S, GOLD, 0.004, 0.7);
   rr(g, -W2 + 0.018, -H2 + 0.018, W2 * 2 - 0.036, H2 * 2 - 0.036, 0.055); g.fillStyle = '#0f1d36'; g.fill();
   g.save(); rr(g, -W2 + 0.018, -H2 + 0.018, W2 * 2 - 0.036, H2 * 2 - 0.036, 0.055); g.clip();
-  const sy = -scroll * 0.22;                    // the content scrolls under the thumb
+  const sy = -scroll * 0.22;                    // the content scrolls up
+  g.save(); g.beginPath(); g.rect(-W2, -H2 + 0.1, W2 * 2, H2 * 2 - 0.1); g.clip();
   g.translate(0, sy);
   // portal header
   ui(g, 'ImmigPath', -W2 + 0.05, -H2 + 0.16, 0.03, GOLD, { weight: 700 });
@@ -335,7 +336,7 @@ function clientPhone(g, S, x, y, sc, scroll, t, k) {
   });
   // a last row that only the scroll reveals
   ui(g, 'Te avisamos por WhatsApp', -W2 + 0.05, cy + 0.66, 0.024, INK2);
-  g.translate(0, -sy);
+  g.restore();
   // status bar on top of the scrolled content: the time is the point (after hours)
   g.fillStyle = '#0f1d36'; g.fillRect(-W2, -H2, W2 * 2, 0.1);
   ui(g, '11:04 p. m.', -W2 + 0.05, -H2 + 0.07, 0.03, INK, { weight: 700 });
@@ -358,10 +359,18 @@ function portalAtNight(g, k, t, S) {
   grid(g, S, cam, 0.9, 0.6);
   // far plane: the office desk phone, small, dim and still: the problem, out of focus behind her evening
   plane(g, S, cam, 0.7, (g) => { g.globalAlpha = 0.35; deskPhone(g, S, -0.3, -0.86, 0.5, 0, 0.3, t); g.globalAlpha = 1; });
-  const sc = MOTION.at(t, CUES.portal + 2.0, 4.0);
-  plane(g, S, cam, 0, (g) => { clientPhone(g, S, 0, 0.0, 1.18, EASE.inOut(sc), t, k); });
+  const sc = MOTION.at(t, CUES.portal + 1.6, 2.6);
+  plane(g, S, cam, 0, (g) => { clientPhone(g, S, 0, -0.02, 1.24, EASE.inOut(sc), t, k); });
+  // the notice: a WhatsApp-style toast drops onto her screen (a reminder the office no longer has to phone in)
+  const n = MOTION.at(t, CUES.portal + 3.1, 0.45), out = MOTION.at(t, CUES.portal + 6.6, 0.4);
+  if (n > 0) plane(g, S, cam, 0, (g) => {
+    if (out >= 1) return; g.globalAlpha = 1 - out; const y = lerp(-0.66, -0.585, MOTION.back(n, 1.3)), w = 0.56, h = 0.12;
+    surface(g, S, -w / 2, y, w, h, 0.03, '#1d3157'); rr(g, -w / 2, y, w, h, 0.03); glowLine(g, S, GOLD, 0.002, 0.6);
+    dot(g, S, -w / 2 + 0.05, y + h / 2, 0.022, GREEN); check(g, -w / 2 + 0.05, y + h / 2, 0.01, NAVY);
+    ui(g, 'ImmigPath', -w / 2 + 0.09, y + 0.048, 0.022, INK, { weight: 700 });
+    ui(g, 'Tu cita de biometría: 12 dic', -w / 2 + 0.09, y + 0.09, 0.024, INK, { weight: 500 });
+  });
   const ty = lerp(0.62, 0.40, EASE.inOut(sc)) + 0.02 * Math.sin(Math.PI * EASE.inOut(sc));
-  plane(g, S, cam, -0.15, (g) => { thumb(g, S, 0.27, ty, 1.2, clamp((t - CUES.portal - 0.7) * 2)); });
 }
 
 
@@ -390,24 +399,24 @@ const cardPos = (i) => [-(GX * GW + (GX - 1) * GAP) / 2 + (i % GX) * (GW + GAP),
 
 function cardsForm(g, k, t, S) {
   // match cut from the last bubble, then a pull back, 6 s, ease-in-out, from one card to the grid (the film's big move)
-  const t0 = CUES.cards, pull = EASE.inOut(MOTION.at(t, t0 + 1.0, 4.0)), [fx, fy] = cardPos(4);
+  const t0 = CUES.cards, pull = EASE.inOut(MOTION.at(t, t0 + 0.5, 2.6)), [fx, fy] = cardPos(4);
   const cam = CAM.base(); cam.dist = lerp(0.5, 1.15, pull); cam.x = (fx + GW / 2) * (1 - pull); cam.y = (fy + GH / 2) * (1 - pull);
   stage(g, S, t, 0, -0.2);
   grid(g, S, cam, 0.9);
   // the counter keeps falling as cards appear
   const n = Math.max(12, 47 - Math.floor((t - t0) * 3.2));
   plane(g, S, cam, -0.25, (g) => {
-    g.globalAlpha = clamp((t - t0 - 1.5) * 2);
-    ui(g, 'LLAMADAS HOY', 0, -0.63, 0.022, INK3, { role: 'mono', align: 'center', track: 0.18 });
+    g.globalAlpha = clamp((t - t0 - 3.1) * 2);
+    ui(g, 'LLAMADAS HOY', 0, -0.64, 0.034, INK2, { role: 'mono', align: 'center', track: 0.18 });
     text(g, S, String(n), 0, -0.56, 0.07, INK, 1, -0.04, { role: 'display', weight: 700 }); g.globalAlpha = 1;
   });
   plane(g, S, cam, 0, (g) => {
     // the first question bubble folds into the first card, then the rest arrive one by one, staggered from the centre
-    const fold = clamp((t - t0) / 0.6);
+    const fold = clamp((t - t0) / 0.3);
     if (fold < 1) { g.save(); g.globalAlpha = 1 - fold; g.translate(fx + GW / 2, fy + GH / 2); g.scale(1 - 0.4 * fold, 1 - 0.6 * fold); callBubble(g, S, '¿Cómo va mi caso?', 0, 0, 1, 1); g.restore(); }
     CLIENTS.forEach((who, i) => {
       const [x, y] = cardPos(i), order = [4, 1, 3, 5, 7, 0, 2, 6, 8, 10, 9, 11][i];
-      clientCard(g, S, x, y, GW, GH, who, MOTION.at(t, t0 + (i === 4 ? 0.2 : 1.2 + order * 0.28), 0.45), 0.5);
+      clientCard(g, S, x, y, GW, GH, who, MOTION.at(t, t0 + (i === 4 ? 0.3 : 1.2 + order * 0.28), 0.45), 0.5);
     });
   });
 }
@@ -420,8 +429,8 @@ function clockRing(g, S, x, y, r, days, t) {
   for (const [d, c] of [[30, GREEN], [90, GREEN], [150, AMBER], [175, RED]]) {
     const a = a0 + TAU * d / 180; dot(g, S, x + Math.cos(a) * r * 1.22, y + Math.sin(a) * r * 1.22, r * 0.05, c, days >= d ? 1 : 0.3);
   }
-  text(g, S, String(Math.round(days)), x, y - r * 0.12, r * 0.55, INK, 1, -0.04, { role: 'display', weight: 700 });
-  ui(g, 'DÍAS DE 180', x, y + r * 0.38, r * 0.13, INK3, { role: 'mono', align: 'center', track: 0.16 });
+  text(g, S, String(Math.round(days)), x, y - r * 0.12, r * 0.55, INK, g.globalAlpha, -0.04, { role: 'display', weight: 700 });
+  ui(g, 'DE 180 DÍAS', x, y + r * 0.38, r * 0.14, INK2, { role: 'mono', align: 'center', track: 0.16 });
 }
 function gridAlerts(g, k, t, S) {
   // truck right to left, 6 s, slow ease-in-out, along the grid; one card opens forward into the asylum clock (it leads)
@@ -430,7 +439,7 @@ function gridAlerts(g, k, t, S) {
   stage(g, S, t, 0.2, -0.1);
   grid(g, S, cam, 0.9);
   plane(g, S, cam, 0.25, (g) => {
-    g.globalAlpha = lerp(1, 0, open);
+    g.globalAlpha = 1 - clamp(open * 2); if (g.globalAlpha <= 0.01) return;
     CLIENTS.forEach((who, i) => { const [x, y] = cardPos(i); clientCard(g, S, x, y + 0.06, GW, GH, who, 1, 0.35); });
     // the alert chips pulse in their colours, one wave across the grid
     CLIENTS.forEach((who, i) => { const [x, y] = cardPos(i), p = Math.max(0, Math.sin((t - t0) * 3 - i * 0.5));
@@ -439,22 +448,23 @@ function gridAlerts(g, k, t, S) {
   });
   // the open card: María's case, with the clock and her dated steps
   plane(g, S, cam, -0.05, (g) => {
-    if (open <= 0) return;
+    if (open <= 0.5) return;
+    const fa = clamp(open * 2 - 1);
     const e = MOTION.back(open, 1.2), w = 0.78, h = 0.72;
-    g.save(); g.translate(0, 0.05); g.scale(lerp(0.35, 1, e), lerp(0.2, 1, e)); g.globalAlpha = clamp(open * 2);
-    surface(g, S, -w / 2, -h / 2, w, h, 0.035, PANEL2); rr(g, -w / 2, -h / 2, w, h, 0.035); glowLine(g, S, GOLD, 0.003, 0.8);
+    g.save(); g.translate(0, 0.05); g.scale(lerp(0.35, 1, e), lerp(0.35, 1, e)); g.globalAlpha = clamp(open * 2 - 1);
+    surface(g, S, -w / 2, -h / 2, w, h, 0.035, PANEL2, fa); rr(g, -w / 2, -h / 2, w, h, 0.035); g.globalAlpha = fa; glowLine(g, S, GOLD, 0.003, 0.8);
     ui(g, 'María López', -w / 2 + 0.05, -h / 2 + 0.08, 0.036, INK, { weight: 700 });
-    ui(g, 'Asilo · I-589 · USCIS', -w / 2 + 0.05, -h / 2 + 0.12, 0.022, INK3);
+    ui(g, 'Asilo · I-589 · USCIS', -w / 2 + 0.05, -h / 2 + 0.13, 0.024, INK2);
     const days = lerp(118, 152, EASE.out(MOTION.at(t, t0 + 0.8, 2.6)));
     clockRing(g, S, 0, -0.04, 0.15, days, t);
-    const rows = [['Recibo USCIS', 'Recibido', GREEN], ['Biometría', '12 dic', AMBER], ['Fecha límite EAD', 'en 28 días', RED]];
+    const rows = [['Recibo USCIS', 'Recibido', GREEN], ['Biometría', '12 dic', AMBER], Math.round(days) < 150 ? ['Pedir permiso de trabajo', `en ${150 - Math.round(days)} días`, GOLD] : ['Pedir permiso de trabajo', 'Ya puede pedirlo', GREEN]];
     rows.forEach(([a, b, c], i) => { const ry = 0.2 + i * 0.045, e2 = MOTION.at(t, t0 + 1.4 + i * 0.3, 0.3);
-      g.globalAlpha = e2; dot(g, S, -w / 2 + 0.065, ry - 0.008, 0.009, c); ui(g, a, -w / 2 + 0.09, ry, 0.022, INK, { weight: 600 }); ui(g, b, w / 2 - 0.05, ry, 0.022, c, { weight: 600, align: 'right' }); });
+      g.globalAlpha = e2 * fa; dot(g, S, -w / 2 + 0.065, ry - 0.008, 0.009, c); ui(g, a, -w / 2 + 0.09, ry, 0.024, INK, { weight: 600 }); ui(g, b, w / 2 - 0.05, ry, 0.024, c, { weight: 600, align: 'right' }); });
     g.restore();
   });
   // the counter, small now, still falling
   const n = Math.max(12, 30 - Math.floor((t - t0) * 3));
-  plane(g, S, cam, -0.2, (g) => { ui(g, `LLAMADAS HOY  ${n}`, 0, 0.5, 0.026, INK2, { role: 'mono', align: 'center', track: 0.14 }); });
+  plane(g, S, cam, -0.2, (g) => { ui(g, `LLAMADAS HOY  ${n}`, 0, 0.5, 0.036, INK2, { role: 'mono', align: 'center', track: 0.14 }); });
 }
 
 function phoneRests(g, k, t, S) {
@@ -474,7 +484,7 @@ function phoneRests(g, k, t, S) {
   // the counter lands on 0 and holds
   plane(g, S, cam, -0.3, (g) => {
     const n = t - t0 < 0.6 ? 12 - Math.floor((t - t0) / 0.6 * 12) : 0;
-    ui(g, 'LLAMADAS HOY', 0, -0.42, 0.034, INK3, { role: 'mono', align: 'center', track: 0.18 });
+    ui(g, 'LLAMADAS HOY', 0, -0.44, 0.04, INK2, { role: 'mono', align: 'center', track: 0.18 });
     text(g, S, String(n), 0, -0.3, 0.16, n === 0 ? GOLD : INK, 1, -0.045, { role: 'display', weight: 700 });
   });
 }
@@ -483,23 +493,26 @@ function logoDraws(g, k, t, S) {
   // crane up, 4 s, slow ease-out; the gold line that drew the phone unspools into the wordmark (the signature, changed)
   const t0 = CUES.logo, cam = CAM.base(); CAM.crane(cam, EASE.out(k), -0.04, 0.0);
   stage(g, S, t, 0, -0.1, 1);
-  const wash = EASE.inOut(MOTION.at(t, t0 + 0.1, 0.9));
-  g.save(); g.setTransform(1, 0, 0, 1, 0, 0); const cyy = S.H / 2 + 0.008 * S.u;
-  g.fillStyle = '#F8F6F0'; g.fillRect(0, cyy - wash * S.H * 0.6, S.W, wash * S.H * 1.2); g.restore();
+  const wash = EASE.inOut(MOTION.at(t, t0, 0.45));
+  // the light comes on: a soft warm bloom from the centre, then the cream field fades up over the whole frame
+  g.save(); g.setTransform(1, 0, 0, 1, 0, 0);
+  const bl = g.createRadialGradient(S.W / 2, S.H / 2, 0, S.W / 2, S.H / 2, S.H * 0.7);
+  bl.addColorStop(0, `rgba(248,246,240,${Math.min(1, wash * 1.6)})`); bl.addColorStop(1, `rgba(248,246,240,${wash})`);
+  g.fillStyle = bl; g.fillRect(0, 0, S.W, S.H); g.restore();
   const inkC = wash > 0.5 ? NAVY : INK;
   plane(g, S, cam, 0, (g) => {
-    const draw = EASE.inOut(MOTION.at(t, t0, 0.6));
+    const draw = EASE.inOut(MOTION.at(t, t0 + 0.2, 0.5));
     // the line: from the phone's last position into an underline beneath the wordmark
     g.beginPath(); g.moveTo(-0.3 * draw, 0.008); g.lineTo(0.3 * draw, 0.008); glowLine(g, S, GOLD, 0.004, 1);
-    text(g, S, 'ImmigPath', 0, -0.1, 0.13, inkC, 1, -0.035, { role: 'display', weight: 700, reveal: MOTION.at(t, t0 + 0.25, 0.7), spread: 0.5 });
-    ui(g, 'Tu oficina, organizada.', 0, 0.09, 0.042, wash > 0.5 ? '#8A6A1E' : GOLD, { weight: 600, align: 'center', alpha: MOTION.at(t, t0 + 0.6, 0.4) });
+    text(g, S, 'ImmigPath', 0, -0.1, 0.13, inkC, 1, -0.035, { role: 'display', weight: 700, reveal: MOTION.at(t, t0 + 0.35, 0.6), spread: 0.5 });
+    ui(g, 'Tu oficina, organizada.', 0, 0.09, 0.042, wash > 0.5 ? '#8A6A1E' : GOLD, { weight: 600, align: 'center', alpha: MOTION.at(t, t0 + 0.7, 0.35) });
     // the call to action: a button-shaped pill, then the address
-    const c = MOTION.at(t, t0 + 1.0, 0.4), bw = 0.56, bh = 0.085;
+    const c = MOTION.at(t, t0 + 1.0, 0.35), bw = 0.56, bh = 0.085;
     g.save(); g.globalAlpha = c; g.translate(0, 0.25 + 0.03 * (1 - c));
     rr(g, -bw / 2, -bh / 2, bw, bh, bh / 2); g.fillStyle = NAVY; g.fill();
     ui(g, 'Prueba 15 días gratis', 0, 0.013, 0.036, GOLD, { weight: 700, align: 'center' });
     g.restore();
-    ui(g, 'immigpath.com', 0, 0.37, 0.036, wash > 0.5 ? NAVY : INK2, { weight: 600, align: 'center', alpha: MOTION.at(t, t0 + 1.3, 0.4) });
+    ui(g, 'immigpath.com', 0, 0.37, 0.036, wash > 0.5 ? NAVY : INK2, { weight: 600, align: 'center', alpha: MOTION.at(t, t0 + 1.3, 0.3) });
   });
 }
 
