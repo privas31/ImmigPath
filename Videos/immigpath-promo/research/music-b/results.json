@@ -1,0 +1,19 @@
+{
+ "query": "warm electronic pop",
+ "type": "music",
+ "results": [
+  {
+   "source": "archive",
+   "id": "jamendo-166206",
+   "title": "Evan Schaeffer - Glow",
+   "creator": "Evan Schaeffer",
+   "licence": "cc-by",
+   "page": "https://archive.org/details/jamendo-166206",
+   "file": "https://archive.org/download/jamendo-166206/01-1425106-Evan%20Schaeffer-Aqueduct.mp3",
+   "thumb": null,
+   "type": "music",
+   "licence_url": "http://creativecommons.org/licenses/by/3.0/",
+   "n": 1
+  }
+ ]
+}

@@ -1,0 +1,84 @@
+{
+ "query": "upbeat warm pop guitar",
+ "type": "music",
+ "results": [
+  {
+   "source": "archive",
+   "id": "jamendo-621662",
+   "title": "Megis - Happy Upbeat Corporate 1",
+   "creator": "Megis",
+   "licence": "cc-by",
+   "page": "https://archive.org/details/jamendo-621662",
+   "file": "https://archive.org/download/jamendo-621662/01-2293974-Megis-Happy%20Upbeat%20Corporate%201.mp3",
+   "thumb": null,
+   "type": "music",
+   "licence_url": "http://creativecommons.org/licenses/by/3.0/",
+   "n": 1
+  },
+  {
+   "source": "archive",
+   "id": "jamendo-623537",
+   "title": "Megis - Happy Upbeat Corporate 2",
+   "creator": "Megis",
+   "licence": "cc-by",
+   "page": "https://archive.org/details/jamendo-623537",
+   "file": "https://archive.org/download/jamendo-623537/01-2298440-Megis-Happy%20Upbeat%20Corporate%202.mp3",
+   "thumb": null,
+   "type": "music",
+   "licence_url": "http://creativecommons.org/licenses/by/3.0/",
+   "n": 2
+  },
+  {
+   "source": "archive",
+   "id": "jamendo-621384",
+   "title": "Megis - Summer Upbeat Energetic Indie Pop",
+   "creator": "Megis",
+   "licence": "cc-by",
+   "page": "https://archive.org/details/jamendo-621384",
+   "file": "https://archive.org/download/jamendo-621384/01-2293541-Megis-Summer%20Upbeat%20Energetic%20Indie%20Pop.mp3",
+   "thumb": null,
+   "type": "music",
+   "licence_url": "http://creativecommons.org/licenses/by/3.0/",
+   "n": 3
+  },
+  {
+   "source": "archive",
+   "id": "jamendo-639647",
+   "title": "Megis - Corporate Inspiring Upbeat",
+   "creator": "Megis",
+   "licence": "cc-by",
+   "page": "https://archive.org/details/jamendo-639647",
+   "file": "https://archive.org/download/jamendo-639647/01-2329384-Megis-Corporate%20Inspiring%20Upbeat.mp3",
+   "thumb": null,
+   "type": "music",
+   "licence_url": "http://creativecommons.org/licenses/by/3.0/",
+   "n": 4
+  },
+  {
+   "source": "archive",
+   "id": "jamendo-632089",
+   "title": "Megis - Upbeat Corporate Promo 2",
+   "creator": "Megis",
+   "licence": "cc-by",
+   "page": "https://archive.org/details/jamendo-632089",
+   "file": "https://archive.org/download/jamendo-632089/01-2315825-Megis-Upbeat%20Corporate%20Promo%202.mp3",
+   "thumb": null,
+   "type": "music",
+   "licence_url": "http://creativecommons.org/licenses/by/3.0/",
+   "n": 5
+  },
+  {
+   "source": "archive",
+   "id": "jamendo-628239",
+   "title": "Megis - Upbeat Corporate Motivation (2)",
+   "creator": "Megis",
+   "licence": "cc-by",
+   "page": "https://archive.org/details/jamendo-628239",
+   "file": "https://archive.org/download/jamendo-628239/01-2307081-Megis-Upbeat%20Corporate%20Motivation%20_2_.mp3",
+   "thumb": null,
+   "type": "music",
+   "licence_url": "http://creativecommons.org/licenses/by/3.0/",
+   "n": 6
+  }
+ ]
+}

@@ -1,0 +1,7 @@
+# Predicted films (from the first message alone: "Quiero un video corto de 30 segundos para promocionar ImmigPath")
+
+1. Problem-to-solution ad: a person overwhelmed by immigration paperwork (forms, deadlines, confusing letters), then ImmigPath app screen cleans it up into a clear step-by-step path; ends with logo and call to action. Form: 30 s motion-graphics/UI promo, Spanish voice-over, upbeat music.
+2. Journey/path metaphor: an animated line or road winds across a map from origin to a US city, milestones (visa, work permit, green card, citizenship) light up along it; tagline "Tu camino, paso a paso". Form: abstract animated infographic, no dialogue, music plus text.
+3. Human testimonial montage: short real-feeling moments of families, workers and students (airport arrival, hugging, reading an approval notice, swearing in) with one line of text each, then logo. Form: emotional live-action-style montage with voice-over, warm grades.
+4. App feature showcase: phone mockup demo of key features (document checklist, deadline reminders, form guidance, chat help in Spanish) with callouts and quick cuts. Form: fast-paced product demo, kinetic typography, 3-4 features, end card with download badges.
+5. Question-hook social short: opens on a direct question ("¿Perdido con tu trámite de inmigración?") over bold text and stamped forms, quick cuts to ImmigPath answering it, then trust cues (free, in Spanish, secure) and URL. Form: vertical 9:16 punchy social ad for TikTok/Reels.

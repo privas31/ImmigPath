@@ -1,0 +1,54 @@
+{
+ "query": "upbeat corporate",
+ "type": "music",
+ "results": [
+  {
+   "source": "openverse",
+   "id": "3b4580e1-1454-4b4c-a03a-e03bf4af0849",
+   "title": "Upbeat Corporate",
+   "creator": "Soundrider/Dope",
+   "licence": "cc-by",
+   "page": "https://www.jamendo.com/track/1670486",
+   "file": "https://prod-1.storage.jamendo.com/?trackid=1670486&format=mp32",
+   "thumb": null,
+   "type": "music",
+   "licence_url": "https://creativecommons.org/licenses/by/3.0/",
+   "attribution": "\"Upbeat Corporate\" by Soundrider/Dope is licensed under CC BY 3.0. To view a copy of this license, visit https://creativecommons.org/licenses/by/3.0/.",
+   "provider": "jamendo",
+   "duration": 100.0,
+   "n": 1
+  },
+  {
+   "source": "openverse",
+   "id": "27bbb433-1b9c-40ee-a2ef-0087679b9118",
+   "title": "Ruslan Latypov - Corporate Music",
+   "creator": "Ruslan Latypov",
+   "licence": "cc-by",
+   "page": "https://www.jamendo.com/track/1693123",
+   "file": "https://prod-1.storage.jamendo.com/?trackid=1693123&format=mp32",
+   "thumb": null,
+   "type": "music",
+   "licence_url": "https://creativecommons.org/licenses/by/3.0/",
+   "attribution": "\"Ruslan Latypov - Corporate Music\" by Ruslan Latypov is licensed under CC BY 3.0. To view a copy of this license, visit https://creativecommons.org/licenses/by/3.0/.",
+   "provider": "jamendo",
+   "duration": 147.0,
+   "n": 2
+  },
+  {
+   "source": "openverse",
+   "id": "031b2262-fb12-4742-b412-6d1c0cc63d0c",
+   "title": "The Corporate Upbeat",
+   "creator": "Soundrider/Dope",
+   "licence": "cc-by",
+   "page": "https://www.jamendo.com/track/1670594",
+   "file": "https://prod-1.storage.jamendo.com/?trackid=1670594&format=mp32",
+   "thumb": null,
+   "type": "music",
+   "licence_url": "https://creativecommons.org/licenses/by/3.0/",
+   "attribution": "\"The Corporate Upbeat\" by Soundrider/Dope is licensed under CC BY 3.0. To view a copy of this license, visit https://creativecommons.org/licenses/by/3.0/.",
+   "provider": "jamendo",
+   "duration": 121.0,
+   "n": 3
+  }
+ ]
+}

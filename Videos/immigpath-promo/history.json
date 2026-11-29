@@ -1,0 +1,66 @@
+{
+ "deals": [
+  {
+   "category": "spark",
+   "seed": "2026-11-29:immigpath-promo#1",
+   "dealt": [
+    "s1",
+    "s2",
+    "s3"
+   ],
+   "redeal_reason": null,
+   "pick": "s1",
+   "reason": "user picked candidate 1 (no spark: the product's own promise, no calls); s1 two-eras kept only as a before/after rhythm",
+   "at": "2026-11-29T22:53",
+   "texts": {
+    "s1": "seed: T'heydinn · place: a tidal pool · form: two eras side by side · medium: bronze · colour: desert sand and turquoise · tone: cosy",
+    "s2": "seed: Kilimanjaro National Park · place: a Mongolian eagle hunter's camp · form: a children's picture book · medium: ultraviolet · engine: a confession · tone: heroic",
+    "s3": "seed: Río Abiseo National Park · place: a Dutch tulip field · form: a theatre stage with sets that change · medium: thermal camera · tone: punk energy · engine: a contest"
+   },
+   "seeds": {
+    "s1": {
+     "name": "T'heydinn",
+     "fact": "tradition of Moorish epic of poems lauding the glorious feats of Moorish emirs and sultans in Mauritania – inscribed in the List of Intangible Heritage in Need of Urgent Safeguarding in 2011, Mauritania",
+     "link": "https://en.wikipedia.org/wiki/T%27heydinn",
+     "pool": "custom"
+    },
+    "s2": {
+     "name": "Kilimanjaro National Park",
+     "fact": "national park in Tanzania, Tanzania",
+     "link": "https://en.wikipedia.org/wiki/Kilimanjaro_National_Park",
+     "pool": "place"
+    },
+    "s3": {
+     "name": "Río Abiseo National Park",
+     "fact": "World Heritage Site and national park in Peru, Peru",
+     "link": "https://en.wikipedia.org/wiki/Rio_Abiseo_National_Park",
+     "pool": "place"
+    }
+   }
+  },
+  {
+   "category": "look",
+   "seed": "2026-11-29:immigpath-promo#1",
+   "dealt": [
+    "l1",
+    "l2",
+    "l3",
+    "l4",
+    "l5",
+    "l6"
+   ],
+   "redeal_reason": null,
+   "pick": null,
+   "reason": null,
+   "at": "2026-11-29T22:55",
+   "texts": {
+    "l1": "Denis Villeneuve: monumental scale, fog, minimal colour",
+    "l2": "Bernd and Hilla Becher: typologies, grids of structures",
+    "l3": "Elastic / main titles: CG metaphors, elegant slow reveals",
+    "l4": "Beeple: daily absurd CG",
+    "l5": "Pixar: soft global light, appealing shapes, warmth",
+    "l6": "Michel Gondry: handmade in-camera tricks, cardboard worlds"
+   }
+  }
+ ]
+}

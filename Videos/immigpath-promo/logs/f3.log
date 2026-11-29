@@ -1,0 +1,5 @@
+[tcp @ 0x557150d38680] Failed to resolve hostname archive.org: Name or service not known
+[in#0 @ 0x557150d34e40] Error opening input: Input/output error
+Error opening input file https://archive.org/download/jamendo-166206/01-1425106-Evan%20Schaeffer-Aqueduct.mp3.
+Error opening input files: Input/output error
+1: failed (Command '['ffmpeg', '-v', 'error', '-y', '-user_agent', 'cinecode-asset-search/1)
