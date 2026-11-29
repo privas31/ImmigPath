@@ -1,5 +1,0 @@
-[tcp @ 0x55c95216df40] Failed to resolve hostname prod-1.storage.jamendo.com: Name or service not known
-[in#0 @ 0x55c9521b0e80] Error opening input: Input/output error
-Error opening input file https://prod-1.storage.jamendo.com/?trackid=1540859&format=mp32.
-Error opening input files: Input/output error
-6: failed (Command '['ffmpeg', '-v', 'error', '-y', '-user_agent', 'cinecode-asset-search/1)

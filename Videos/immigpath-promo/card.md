@@ -1,0 +1,33 @@
+# Production card: ImmigPath, 30 s, 9:16
+
+- Logline: an office desk phone that never stops ringing goes quiet, call by call, as every client lands on an ImmigPath card and can see their own case. Turn at 21 s: the phone stops.
+- Curiosity: 0-2 s why does this phone not stop? · held 4-15 s (the calls turn into cards, the count falls) · paid 21 s (silence: the client already knows).
+- Facts: Hispanic immigration offices · client sees case 24/7, no calls · one card per client, full history · USCIS, EOIR, FOIA monitor · asylum clock 180 days to EAD · colour-coded date alerts · Zelle and Stripe, PDF receipts · 15 days free.
+- Concept: "the client's call becomes a card they can open themselves". Swap test with a generic CRM: a CRM has no asylum clock, no client portal for immigration status; it fails the swap.
+- Beats (music 120 BPM, bar 2 s; cuts on bars):
+  - 0.0-4.0 HOOK · a gold hairline desk phone shakes on every ring; call bubbles pop around it ("¿Ya llegó mi permiso?", "¿Cuándo es mi cita?", "¿Cómo va mi caso?"); counter "Llamadas hoy 47" ticks up · camera push in, 4 s, ease-out · VO 1.2 s "Cuarenta y siete llamadas antes del mediodía."
+  - 4.0-10.0 TURN-IN · each bubble is pulled into a client card that builds itself (name, USCIS receipt, status chip) · camera pulls back and tilts to a grid · match cut from bubble to card · VO "Cada cliente, en una sola tarjeta."
+  - 10.0-16.0 SHOW · the grid fills; one card opens: the asylum clock ring counts toward 180 days, alerts colour green, amber, red; counter falls 47 to 12 · slow lateral track across the grid · VO "Sus fechas, su caso y sus pagos, a la vista."
+  - 16.0-22.0 SHOW · the same card appears on a client's phone (the portal): "Tu caso: en proceso · Biometría 12 dic"; a thumb scrolls; a small clock reads 11:04 pm · whip from the grid into the phone · VO "Ella lo revisa desde su teléfono, a cualquier hora."
+  - 22.0-26.0 KEY MOMENT · the desk phone rings once, half a ring, and stops; counter hits 0; music drops to the bass for one bar · locked-off, wide, the phone small in the frame · VO "Y el teléfono de la oficina, por fin, descansa."
+  - 26.0-30.0 END CARD · the gold line that drew the phone draws the ImmigPath wordmark; "Prueba 15 días gratis" and "immigpath.com" · VO "ImmigPath. Tu oficina, organizada."
+- Key moments: 1.2 s the count (hardest fact) · 12 s the asylum clock (only this product) · 22 s the silence (turn; sound: the cut-off ring and the bar of bass) · 27 s the end line.
+- Director card:
+  - Code fit: the phone, bubbles and cards are hairline vector drawings with gold edge light on navy; the client's phone is a clean device outline with a real portal UI; no people drawn, a thumb only as a soft silhouette; what would look cheap: a stock 3D phone, so it stays a drawn line object.
+  - Structure: problem, mechanism, proof, payoff (the silence).
+  - Look: 1 Dark Tech Keynote (user): the interface is the star, on the brand's own colours.
+  - Palette: ground #0D1B2E · panels #122040 · accent line and light #F0D080 · text #F8F6F0 · status green #3FB98A, amber #F2A541, red #E5484D (used only on alert chips). Colour laid as glow from the gold lines onto the panels.
+  - Atmosphere: one place, a dark studio: soft vignette, faint dust in the gold light, depth from 3 layers (bubbles near, cards mid, grid far).
+  - Light arc: gold glow is hard and flickers with each ring 0-10 s, steadies 10-22 s, warms and widens at the end card.
+  - Form: cut film, 6 shots, cuts on the bar.
+  - Camera: flat planes with parallax; calm and held, one big move: the pull back to the grid at 4 s.
+  - Motion: phone shakes stiff and fast (rings), cards spring soft-firm, words rise 12 px and hold 1.5 s minimum.
+  - Tempo: energetic, about 5 s a shot, 120 BPM, cuts on bars.
+  - Transitions: push · match cut bubble to card · plain cut · whip into the phone · cut · line draws the logo.
+  - Font: Inter (the brand's own font on immigpath.com, the reason it stays; installed locally) semibold for lines, mono JetBrains Mono for the counter and receipt numbers.
+  - Music: Upbeat Corporate, Soundrider/Dope, CC BY, 120 BPM (pending the user's pick).
+  - Sound: ring (layered bell plus plastic rattle), bubble pops, card snap, tick of the counter, swoosh on the whip, the cut-off half ring; room tone of a small office under 0-10 s, then gone; VO warm and close, small dry room, no reverb tail.
+  - Ending: the line that drew the phone draws the logo: the problem becomes the brand.
+  - Signature: the gold hairline: draws the phone, the cards, the clock, the logo.
+  - Finishing: none (sharp UI reads best).
+  - Checks: stills at 1.2 s (bubbles readable at phone size), 12 s (clock and chips legible), 22 s (silence frame clear), 27 s (CTA fits 9:16 safe area).

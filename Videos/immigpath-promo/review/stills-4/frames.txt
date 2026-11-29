@@ -1,0 +1,10 @@
+file '/home/user/immigpath/Videos/immigpath-promo/review/stills-4/000103.jpg'
+duration 1
+file '/home/user/immigpath/Videos/immigpath-promo/review/stills-4/000156.jpg'
+duration 1
+file '/home/user/immigpath/Videos/immigpath-promo/review/stills-4/000216.jpg'
+duration 1
+file '/home/user/immigpath/Videos/immigpath-promo/review/stills-4/000312.jpg'
+duration 1
+file '/home/user/immigpath/Videos/immigpath-promo/review/stills-4/000684.jpg'
+duration 1

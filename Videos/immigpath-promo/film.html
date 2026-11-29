@@ -36,9 +36,9 @@
 // the file, so a top-level rng() call here would run before it.
 
 // ============================== FILM ==============================
-const TITLE = 'Untitled';
+const TITLE = 'ImmigPath';
 // Purpose (SKILL.md "First questions"): 'cinematic' or 'ad'.
-const PURPOSE = 'cinematic';
+const PURPOSE = 'ad';
 // Look: one of the eight families (KIT/references/looks.md §1), applied to the whole frame by the look pass: grade (a
 // CSS filter), bloom (highlight glow), texture ('paper' fibre, 'scanlines', 'halftone' dots), vignette, grain (and
 // grainHold: frames per grain pattern; Infinity = static paper fibre), hold (drawings per second: 12 = on twos; sound,
@@ -64,7 +64,7 @@ const LOOKS = {
   'handmade-ink': { grade: 'grayscale(0.6) sepia(0.15) contrast(1.1)', bloom: 0, texture: 'halftone', vignette: 0.2, grain: 0.04, grainHold: Infinity, hold: 12, line: 0.003, steps: 2,
     palette: { bg: '#efe7d6', ink: '#16130f', accent: '#b3322a', dim: '#8c8475' } },
 };
-const LOOK_ID = new URLSearchParams(location.search).get('look') || 'cinematic-realistic';
+const LOOK_ID = new URLSearchParams(location.search).get('look') || 'glossy-commercial';
 const LOOK = LOOKS[LOOK_ID] ?? LOOKS['cinematic-realistic'];
 // Finishing: all off unless the user turned it on (the director card, quick-mode.md §2). Each one on its own:
 // shutter: 180° motion blur for scenes marked blur: true, { deg: 180, samples: 8 } (6 for ads); each sample is one
@@ -73,14 +73,14 @@ const LOOK = LOOKS[LOOK_ID] ?? LOOKS['cinematic-realistic'];
 // roll-off, a light warm/cool split). KIT/references/purpose-cinematic.md §2.
 const FINISH = { shutter: null, weave: 0, tone: null };
 const FPS = 24;
-const DURATION = 8;                         // seconds; the picture and the sound both follow this
-const BPM = 96;                             // music grid; cue times sit on beats and bars: beat(n), bar(n)
+const DURATION = 30;                        // seconds; the picture and the sound both follow this
+const BPM = 120.87;                            // music grid; cue times sit on beats and bars: beat(n), bar(n)
 const BEAT0 = 0;                            // film time of beat 0 (a bar line); 0 when the music clip starts on a downbeat
 const beat = (n) => BEAT0 + n * 60 / BPM, bar = (n) => beat(4 * n);
 // Own music (the user's song or track) instead of score(): null, or { file: 'audio/music.wav', gain: 0.8 }. Cut the
 // clip on a bar line and take BPM from tools/beat_grid.py (KIT/references/music-video.md); the file goes through the
 // same bus as everything else, so it ducks under the narration and plays in the browser preview.
-const OWN_MUSIC = null;
+const OWN_MUSIC = { file: 'audio/music.wav', gain: 0.8 };   // Lucky Acoustic, Jesse Keller (CC BY), cut on the bar at 1.934 s
 // Recorded instruments for score() (CC0, `python3 tools/samples.py list`; `get cellos-pizz darbuka` copies them into
 // audio/samples/): name them in INSTRUMENTS, then sample(ctx, out, 'cellos-pizz', bar(2), { note: 'E3', vel: 0.7 }) in score().
 const INSTRUMENTS = [];
@@ -91,7 +91,7 @@ const CAST = {};
 // Math typeset as TeX, only when the film shows formulas: { pyth: 'a^2 + b^2 = c^2' }; drawn with formula(). MathJax
 // (Apache-2.0, pinned) loads before READY only when this has entries; add its LICENSES.csv row when it does.
 const FORMULAS = {};
-const PALETTE = { ...LOOK.palette };          // the family's palette; replace with the film's own (measured from the board)
+const PALETTE = { bg: '#0D1B2E', ink: '#F8F6F0', accent: '#F0D080', dim: '#122040' };   // the brand's own navy and gold (immigpath.com)          // the family's palette; replace with the film's own (measured from the board)
 // The film's type, by role (display: titles and big words · text: subtitles, labels, lower thirds, legal · mono: data,
 // code, timestamps). Chosen in the TYPE DIRECTION step (KIT/references/typography.md §10) from the dealt pairings in
 // KIT/references/type-library.json: copy the role objects deal.py printed. Fontsource fonts are pinned on jsDelivr
@@ -101,17 +101,19 @@ const PALETTE = { ...LOOK.palette };          // the family's palette; replace w
 // null roles = the system sans (drafts only). check: strings that must render, sizes (share of the short side) that
 // must pass the phone minimum, maxChars per line. stops: faces for non-weight axes (the weight axis is continuous).
 const TYPE = {
-  lang: 'tr',                                 // casing locale for up()/low(): 'tr' turns i into İ and I into ı
-  roles: { display: null, text: null, mono: null },
+  lang: 'es',                                 // casing locale for up()/low(): 'tr' turns i into İ and I into ı
+  roles: { display: { family: 'Inter', files: { 500: 'fonts/Inter-Medium.otf', 600: 'fonts/Inter-SemiBold.otf', 700: 'fonts/Inter-Bold.otf' } },
+           text: { family: 'Inter', files: { 500: 'fonts/Inter-Medium.otf', 600: 'fonts/Inter-SemiBold.otf', 700: 'fonts/Inter-Bold.otf' } },
+           mono: { family: 'JetBrains Mono', files: { 500: 'fonts/JetBrainsMono-Medium.ttf' } } },
   // e.g. display: { family: 'Fraunces', pkg: 'fraunces', version: '5.3.0', variable: 'full',
   //        axes: { wght: [100, 900], opsz: [9, 144], SOFT: [0, 100], WONK: [0, 1] }, stops: [{ SOFT: 0 }, { SOFT: 100 }] },
   //      text: { family: 'Instrument Sans', pkg: 'instrument-sans', version: '5.3.0', weights: [400, 600] },
   //      mono: { family: 'IBM Plex Mono', pkg: 'ibm-plex-mono', version: '5.3.0', weights: [400], features: '"tnum"' },
-  check: { strings: { display: [TITLE] }, sizes: { text: 0.04 } },
+  check: { strings: { display: [TITLE, 'Tu oficina, organizada.'], text: ['¿Ya llegó mi permiso?', 'Biometría', 'Te avisamos por WhatsApp'] }, sizes: { text: 0.02 } },
 };
 
 // Cues are shared by picture and sound, so a hit on screen and its sound land on the same frame.
-const CUES = { gather: 0, impact: 3.0, reveal: 5.5, end: DURATION };
+const CUES = { ring: 0, cards: bar(2), grid: bar(5), portal: bar(7), silence: bar(11), logo: beat(53), end: DURATION };   // 0, 3.97, 9.93, 13.90, 21.84, 26.31: scene lengths 4 / 6 / 4 / 8 / 4.5 / 3.7
 
 // Narration: one row per line, dur measured from its WAV (ffprobe audio/vo/VO1.wav). The score ducks under each line in
 // renderAudio(); the WAVs are laid on top in the mix step. Empty = no narrator. Keep hits in the gaps between lines.
@@ -130,9 +132,12 @@ const CAPTION_STYLE = { role: 'display', accentRole: 'display', size: 0.062, cap
 // blur: true = motion blur from FINISH.shutter in this scene (fast moves: whips, impacts, fast pans, passing objects).
 // Hook rule: scene 1 leads with its action on frame 0 (ease-out = fastest at the start). No fade from black.
 const SCENES = [
-  { chapter: 'C1', from: CUES.gather, to: CUES.impact, draw: fieldGathers, action: 'the dots swirl inward', amb: { kind: 'air', gain: 0.05 } },
-  { chapter: 'C1', from: CUES.impact, to: CUES.reveal, draw: ringSnaps, action: 'the swarm snaps into a ring', in: { type: 'smash' }, amb: { kind: 'room', gain: 0.06 }, blur: true },
-  { chapter: 'C1', from: CUES.reveal, to: CUES.end, draw: titleHolds, action: 'the ring closes around the title', in: { type: 'dissolve', dur: 0.4 }, amb: { kind: 'room', gain: 0.04 } },
+  { chapter: 'C1', from: CUES.ring, to: CUES.cards, draw: phoneRings, action: 'the desk phone rings and shakes while client questions pop around it', amb: { kind: 'room', gain: 0.05 } },
+  { chapter: 'C1', from: CUES.cards, to: CUES.grid, draw: cardsForm, action: 'a question folds into a client card and twelve cards build themselves into a grid', in: { type: 'match' }, amb: { kind: 'room', gain: 0.035 } },
+  { chapter: 'C1', from: CUES.grid, to: CUES.portal, draw: gridAlerts, action: 'one card opens into the asylum clock counting to day 152 while alerts pulse', in: { type: 'cut' }, amb: { kind: 'room', gain: 0.03 } },
+  { chapter: 'C1', from: CUES.portal, to: CUES.silence, draw: portalAtNight, action: 'a thumb scrolls the client portal and her case rows light up', in: { type: 'whip', dur: 0.3, dir: 1 }, amb: { kind: 'air', gain: 0.03 }, blur: true },
+  { chapter: 'C1', from: CUES.silence, to: CUES.logo, draw: phoneRests, action: 'the desk phone gives half a ring and falls silent as the count lands on zero', in: { type: 'cut' }, amb: { kind: 'room', gain: 0.02 } },
+  { chapter: 'C1', from: CUES.logo, to: CUES.end, draw: logoDraws, action: 'the gold line draws the ImmigPath wordmark and the call to action', in: { type: 'dissolve', dur: 0.4 }, amb: { kind: 'room', gain: 0.02 } },
 ];
 
 // Picture-locked sound effects, one row per picture event, on the same CUES: { at, voice, gain, dur, kind, wet }.
@@ -140,10 +145,16 @@ const SCENES = [
 // rush of air only) · foley (kind: step | tap | cloth); wet = send to the shared ROOM (0-1). Designed sounds are accents for
 // the moments that carry meaning, never one per cut: make.py counts them (references/sound.md §5).
 const SFX = [
-  { at: CUES.impact - 1.6, voice: 'riser', dur: 1.6, gain: 0.25, wet: 0.2 },  // builds into the impact
-  { at: CUES.impact, voice: 'hit', gain: 0.9, wet: 0.35 },                    // the impact (picture flashes here)
-  { at: CUES.impact + 0.04, voice: 'foley', kind: 'tap', gain: 0.35, wet: 0.3 },
-  { at: CUES.reveal - 0.35, voice: 'whoosh', dur: 0.7, gain: 0.3, wet: 0.25 }, // into the title
+  { at: 0.05, voice: 'tick', gain: 0.35, wet: 0.15 },
+  { at: 0.60, voice: 'tick', gain: 0.35, wet: 0.15 },
+  { at: 1.15, voice: 'tick', gain: 0.35, wet: 0.15 },
+  { at: 1.75, voice: 'tick', gain: 0.35, wet: 0.15 },
+  { at: 2.35, voice: 'tick', gain: 0.35, wet: 0.15 },
+  { at: 2.95, voice: 'tick', gain: 0.35, wet: 0.15 },
+  { at: 13.75, voice: 'whoosh', dur: 0.3, gain: 0.3, wet: 0.2 },   // the whip into her phone (1 of 2)
+  { at: 22.2, voice: 'foley', kind: 'tap', gain: 0.4, wet: 0.35 },  // the handset settles in its cradle
+  { at: 22.4, voice: 'tick', gain: 0.25, wet: 0.2 },                 // the counter lands on 0
+  { at: 25.91, voice: 'whoosh', dur: 0.8, gain: 0.25, wet: 0.25 },  // into the logo (2 of 2)
 ];
 
 // One shared reverb space for the whole film (a generated, seeded impulse), so every sound sits in the same room.
@@ -152,60 +163,343 @@ const ROOM = { secs: 2.2, decay: 3.2, tone: 5000 };
 // Music arrangement: who plays where. Sections tile the film; a part plays only inside its sections; sustained parts
 // run once across neighbouring sections (spans()), beat parts use half-open beat lists (beats()), so nothing doubles at
 // a section or loop boundary. checkArrangement() validates the table before any render.
-const ARRANGEMENT = [                       // the music's sections; parts: the players this film's card names
-  { section: 'intro', from: 0, to: CUES.impact, parts: [] },
-  { section: 'drive', from: CUES.impact, to: CUES.reveal, parts: [] },
-  { section: 'title', from: CUES.reveal, to: CUES.end, parts: [] },
-];
+const ARRANGEMENT = [ { section: 'all', from: 0, to: CUES.end, parts: [] } ];   // the music is a recording (OWN_MUSIC)
 
-// EXAMPLE SCENES (fieldGathers, ringSnaps, titleHolds): they only show how the helpers work. Delete them, their SCENES
-// rows, CUES and SFX before the first preview; nothing of them appears in a film (SKILL.md Hard rules: no shortcuts).
-function fieldGathers(g, k, t, S) {
-  // dolly in, 3 s, medium ease-out, toward the centre
-  const cam = CAM.base(); CAM.dolly(cam, EASE.out(k), 1.3, 0.75);
-  for (const z of [0.9, 0.35, 0]) plane(g, S, cam, z, (g) => {        // three depth planes: real parallax
-    const r = rng(11 + z * 10);
-    for (let i = 0; i < 90; i++) {
-      const a = r() * TAU, d = 0.15 + r() * 0.9, sp = 0.2 + r() * 0.8, pull = EASE.in(k);
-      const x = Math.cos(a + t * 0.25 * sp) * d * (1 - 0.7 * pull);
-      const y = Math.sin(a + t * 0.25 * sp) * d * (1 - 0.7 * pull) * 1.6;
-      dot(g, S, x, y, 0.004 + r() * 0.006, i % 17 ? PALETTE.ink : PALETTE.accent, 0.35 + 0.65 * r());
+// EXAMPLE SCENES removed. The ImmigPath scenes (card.md). World units: 1 = the short side, (0,0) the centre, y down.
+// Shared drawing kit for this film: the gold hairline (the signature), raised navy surfaces, left-aligned UI type.
+const GOLD = '#F0D080', NAVY = '#0D1B2E', PANEL = '#122040', PANEL2 = '#18294d', INK = '#F8F6F0', INK2 = '#AEB8CC', INK3 = '#6E7A93';
+const GREEN = '#3FB98A', AMBER = '#F2A541', RED = '#E5484D';
+function stage(g, S, t, glowX = -0.15, glowY = -0.35, warm = 0) {
+  // the dark stage: radial lift upper centre, one cool glow off-centre, the hairline grid, a 52 % vignette
+  g.save(); g.setTransform(1, 0, 0, 1, 0, 0);
+  const bg = g.createLinearGradient(0, 0, 0, S.H); bg.addColorStop(0, '#10223b'); bg.addColorStop(1, '#060D18');
+  g.fillStyle = bg; g.fillRect(0, 0, S.W, S.H);
+  const cx = S.W / 2 + glowX * S.u, cy = S.H / 2 + glowY * S.u;
+  const r = g.createRadialGradient(cx, cy, 0, cx, cy, S.u * 1.1);
+  r.addColorStop(0, warm ? `rgba(240,208,128,${0.10 * warm})` : 'rgba(120,150,210,0.10)'); r.addColorStop(1, 'rgba(0,0,0,0)');
+  g.fillStyle = r; g.fillRect(0, 0, S.W, S.H);
+  g.restore();
+}
+function grid(g, S, cam, z = 0.8, alpha = 1) {
+  plane(g, S, cam, z, (g) => {
+    const m = 0.0444;                               // a 48 px module at 1080
+    for (let i = -40; i <= 40; i++) {
+      const a = (i % 4 ? 0.03 : 0.06) * alpha;
+      g.strokeStyle = `rgba(255,255,255,${a})`; g.lineWidth = 0.0012;
+      g.beginPath(); g.moveTo(i * m, -2); g.lineTo(i * m, 2); g.stroke();
+      g.beginPath(); g.moveTo(-2, i * m); g.lineTo(2, i * m); g.stroke();
     }
   });
 }
+function rr(g, x, y, w, h, r) { g.beginPath(); g.roundRect(x, y, w, h, r); }
+function glowLine(g, S, color = GOLD, w = 0.004, glow = 1) {
+  // the signature gold hairline: a soft glow pass under a crisp core
+  g.save(); g.shadowColor = color; g.shadowBlur = 18 * glow * S.u / 1080; g.strokeStyle = color; g.lineWidth = w; g.lineCap = 'round'; g.lineJoin = 'round';
+  g.stroke(); g.shadowBlur = 0; g.stroke(); g.restore();
+}
+function surface(g, S, x, y, w, h, r, fill = PANEL, alpha = 1) {
+  g.save(); g.globalAlpha = alpha;
+  g.shadowColor = 'rgba(0,0,0,0.45)'; g.shadowBlur = 30 * S.u / 1080; g.shadowOffsetY = 10 * S.u / 1080;
+  rr(g, x, y, w, h, r); g.fillStyle = fill; g.fill(); g.shadowColor = 'transparent';
+  g.strokeStyle = 'rgba(255,255,255,0.08)'; g.lineWidth = 0.0012; g.stroke();
+  g.beginPath(); g.moveTo(x + r, y + 0.001); g.lineTo(x + w - r, y + 0.001); g.strokeStyle = 'rgba(255,255,255,0.10)'; g.stroke();
+  g.restore();
+}
+function ui(g, str, x, y, size, color, o = {}) {
+  // left-aligned (or o.align) UI type in world units; y = the baseline
+  g.save(); g.scale(0.01, 0.01); g.globalAlpha = o.alpha ?? 1; g.fillStyle = color;
+  g.textAlign = o.align || 'left'; g.textBaseline = 'alphabetic';
+  setType(g, TYPE, o.role || 'text', size * 100, { short: 200, weight: o.weight ?? 500, ...(o.track != null ? { track: o.track } : {}) });
+  g.fillText(str, x * 100, y * 100); g.restore();
+}
+function check(g, x, y, s, color) { g.beginPath(); g.moveTo(x - s, y); g.lineTo(x - s * 0.3, y + s * 0.65); g.lineTo(x + s, y - s * 0.7); g.strokeStyle = color; g.lineWidth = s * 0.32; g.lineCap = 'round'; g.lineJoin = 'round'; g.stroke(); }
 
-function ringSnaps(g, k, t, S) {
-  // handheld, 2.5 s, fast settle, on the ring (shake decays after the impact)
-  const cam = CAM.base(); CAM.dolly(cam, EASE.out(k), 0.75, 0.85); CAM.handheld(cam, t * 6, 4 * (1 - EASE.out(Math.min(1, k * 2))) + 0.3);
-  plane(g, S, cam, 0, (g) => {
-    const r = rng(11), ring = 0.32 + 0.04 * Math.sin(t * 3);
-    for (let i = 0; i < 260; i++) {
-      const a = (i / 260) * TAU + t * 0.6, j = (r() - 0.5) * 0.6 * (1 - EASE.out(Math.min(1, k * 1.5)));
-      dot(g, S, Math.cos(a) * (ring + j), Math.sin(a) * (ring + j), 0.006, i % 17 ? PALETTE.ink : PALETTE.accent, 0.9);
-    }
-  });
-  flash(g, S, Math.max(0, 1 - k * 6) * 0.6);
+// The desk phone, drawn as one gold hairline object with a few dim fills. (x, y) = the centre of its base;
+// lift = the handset jumping off the cradle on a ring (0..1); lit = how hard its line glows.
+function deskPhone(g, S, x, y, sc, lift, lit = 1, t = 0) {
+  g.save(); g.translate(x, y); g.scale(sc, sc);
+  // body: a wedge with bevelled corners
+  g.beginPath(); g.moveTo(-0.24, 0.1); g.lineTo(0.24, 0.1); g.quadraticCurveTo(0.27, 0.1, 0.26, 0.07);
+  g.lineTo(0.2, -0.1); g.quadraticCurveTo(0.19, -0.13, 0.16, -0.13); g.lineTo(-0.16, -0.13); g.quadraticCurveTo(-0.19, -0.13, -0.2, -0.1);
+  g.lineTo(-0.26, 0.07); g.quadraticCurveTo(-0.27, 0.1, -0.24, 0.1); g.closePath();
+  g.fillStyle = 'rgba(18,32,64,0.85)'; g.fill(); glowLine(g, S, GOLD, 0.005, lit);
+  // keypad: 4 x 3 bevelled keys, the one under the cursor of the ring lights up
+  for (let r = 0; r < 4; r++) for (let c = 0; c < 3; c++) {
+    const kx = -0.075 + c * 0.05, ky = -0.07 + r * 0.04;
+    rr(g, kx - 0.018, ky - 0.012, 0.036, 0.024, 0.006); g.strokeStyle = `rgba(240,208,128,${0.35 + 0.25 * lit})`; g.lineWidth = 0.0025; g.stroke();
+  }
+  // speaker grille and a small status light that blinks red while it rings
+  for (let i = 0; i < 5; i++) { g.beginPath(); g.moveTo(0.11, -0.07 + i * 0.022); g.lineTo(0.17, -0.07 + i * 0.022); g.strokeStyle = 'rgba(240,208,128,0.35)'; g.lineWidth = 0.003; g.stroke(); }
+  dot(g, S, -0.17, -0.07, 0.009, lit > 0.6 && Math.sin(t * 18) > 0 ? RED : '#3a2630');
+  // cradle hooks
+  for (const s of [-1, 1]) { g.beginPath(); g.moveTo(s * 0.16, -0.13); g.lineTo(s * 0.15, -0.17); g.strokeStyle = GOLD; g.lineWidth = 0.004; g.stroke(); }
+  // handset: lifts and tilts on the ring, the cord stretches with it
+  const hy = -0.19 - 0.05 * lift, rot = 0.10 * lift * Math.sin(t * 40);
+  g.save(); g.translate(0, hy); g.rotate(rot);
+  g.beginPath(); g.moveTo(-0.22, 0.02); g.quadraticCurveTo(-0.24, -0.05, -0.17, -0.05); g.lineTo(0.17, -0.05); g.quadraticCurveTo(0.24, -0.05, 0.22, 0.02);
+  g.quadraticCurveTo(0.21, 0.045, 0.17, 0.04); g.lineTo(0.12, 0.015); g.lineTo(-0.12, 0.015); g.lineTo(-0.17, 0.04); g.quadraticCurveTo(-0.21, 0.045, -0.22, 0.02); g.closePath();
+  g.fillStyle = 'rgba(24,41,77,0.95)'; g.fill(); glowLine(g, S, GOLD, 0.005, lit);
+  g.restore();
+  // coiled cord from the left of the body to the handset
+  g.beginPath();
+  const x0 = -0.25, y0 = 0.05, x1 = -0.2, y1 = hy + 0.02;
+  for (let i = 0; i <= 60; i++) { const k = i / 60, cx = lerp(x0, x1 - 0.08, k) - 0.06 * Math.sin(Math.PI * k), cy = lerp(y0, y1, k);
+    const px = cx + 0.012 * Math.cos(k * 40), py = cy + 0.012 * Math.sin(k * 40); i ? g.lineTo(px, py) : g.moveTo(px, py); }
+  g.strokeStyle = 'rgba(240,208,128,0.55)'; g.lineWidth = 0.0025; g.stroke();
+  g.restore();
+}
+// rings: the phone's double ring, two bursts a second like an office line (t0 = start); returns 0..1 how hard it rings now
+function ringAt(t, until = 30) {
+  // follows the recorded ring (audio/mix.json): bursts at 0.0-1.9 s and 2.0-3.95 s, then a fading one under the cards
+  if (t >= until) return 0;
+  if (t < 1.9 || (t >= 2.0 && t < 3.95)) return 1;
+  return 0.1;
+}
+function callBubble(g, S, str, x, y, k, side = 1) {
+  // a client's question, popping in with an overshoot (k 0..1 = its entrance); red dot = the problem colour
+  if (k <= 0) return;
+  const s = MOTION.back(clamp(k), 1.3);
+  g.save(); g.translate(x, y); g.scale(s, s);
+  g.save(); g.scale(0.01, 0.01); setType(g, TYPE, 'text', 3.4, { short: 200, weight: 500 }); const w = g.measureText(str).width / 100; g.restore();
+  const bw = w + 0.09, bh = 0.07;
+  surface(g, S, -bw / 2, -bh / 2, bw, bh, 0.035, PANEL2, clamp(k * 3));
+  g.beginPath(); g.moveTo(side * (bw / 2 - 0.05), bh / 2); g.lineTo(side * (bw / 2 - 0.02), bh / 2 + 0.025); g.lineTo(side * (bw / 2 - 0.085), bh / 2); g.fillStyle = PANEL2; g.fill();
+  dot(g, S, -bw / 2 + 0.035, 0, 0.011, RED);
+  ui(g, str, -bw / 2 + 0.06, 0.012, 0.034, INK, { weight: 500, alpha: clamp(k * 3) });
+  g.restore();
 }
 
-function titleHolds(g, k, t, S) {
-  // dolly zoom, 3 s, slow ease-in-out, on the title (the title holds its size, the field behind it looms)
-  const cam = CAM.base(); CAM.dollyZoom(cam, EASE.inOut(k), 0.8, 1.8, 0);
-  plane(g, S, cam, 1.2, (g) => {
-    const r = rng(5);
-    for (let i = 0; i < 160; i++) dot(g, S, (r() - 0.5) * 3, (r() - 0.5) * 4, 0.006, PALETTE.dim, 0.8);
+function phoneRings(g, k, t, S) {
+  // dolly in, 4 s, ease-out, toward the phone (fastest on frame 0); the phone leads, the bubbles answer its rings
+  const cam = CAM.base(); CAM.dolly(cam, EASE.out(k), 1.25, 0.95);
+  stage(g, S, t, -0.2, -0.3);
+  grid(g, S, cam, 0.9);
+  const ring = ringAt(t);
+  const shake = ring * 0.006 * Math.sin(t * 95);
+  // far plane: faint ring waves leaving the phone on every burst
+  plane(g, S, cam, 0.3, (g) => {
+    for (let i = 0; i < 4; i++) {
+      const age = (t - Math.floor(t) + i) / 4, r = 0.25 + age * 0.55;
+      g.beginPath(); g.arc(0, 0.14, r, Math.PI * 1.1, Math.PI * 1.9); g.strokeStyle = `rgba(240,208,128,${0.25 * (1 - age)})`; g.lineWidth = 0.003; g.stroke();
+    }
+  });
+  plane(g, S, cam, 0, (g) => { deskPhone(g, S, shake, 0.2, 1.15, ring, 0.8 + 0.4 * ring, t); });
+  // near plane: the questions, one per ring, alternating sides
+  const Q = [['¿Ya llegó mi permiso?', -0.13, -0.27, 0.0, 1], ['¿Cuándo es mi cita?', 0.14, -0.12, 0.55, -1], ['¿Cómo va mi caso?', -0.15, 0.48, 1.1, 1],
+             ['¿Ya pagué todo?', 0.16, 0.36, 1.7, -1], ['¿Me llegó carta?', -0.12, -0.42, 2.3, 1], ['¿Y mi biometría?', 0.15, 0.6, 2.9, -1]];
+  plane(g, S, cam, -0.12, (g) => { for (const [s, x, y, at, side] of Q) callBubble(g, S, s, x, y, MOTION.at(t, at, 0.3), side); });
+  // the counter: a mono label and a giant number climbing 31 -> 47, ticking on every ring
+  const n = Math.min(47, 31 + Math.floor(t * 4.2));
+  plane(g, S, cam, -0.05, (g) => {
+    ui(g, 'LLAMADAS HOY', 0, -0.62, 0.026, INK3, { role: 'mono', align: 'center', track: 0.18 });
+    text(g, S, String(n), 0, -0.53, 0.12, INK, 1, -0.045, { role: 'display', weight: 700 });
+  });
+}
+
+// The client's phone: the same case, seen from her side, at 11:04 pm. (x, y) centre, scroll 0..1.
+function clientPhone(g, S, x, y, sc, scroll, t, k) {
+  g.save(); g.translate(x, y); g.scale(sc, sc);
+  const W2 = 0.27, H2 = 0.56;
+  // the device: a thin bezel, gold edge light catching its left side
+  surface(g, S, -W2, -H2, W2 * 2, H2 * 2, 0.07, '#0a1426');
+  rr(g, -W2, -H2, W2 * 2, H2 * 2, 0.07); glowLine(g, S, GOLD, 0.004, 0.7);
+  rr(g, -W2 + 0.018, -H2 + 0.018, W2 * 2 - 0.036, H2 * 2 - 0.036, 0.055); g.fillStyle = '#0f1d36'; g.fill();
+  g.save(); rr(g, -W2 + 0.018, -H2 + 0.018, W2 * 2 - 0.036, H2 * 2 - 0.036, 0.055); g.clip();
+  const sy = -scroll * 0.22;                    // the content scrolls under the thumb
+  g.translate(0, sy);
+  // portal header
+  ui(g, 'ImmigPath', -W2 + 0.05, -H2 + 0.16, 0.03, GOLD, { weight: 700 });
+  ui(g, 'Portal del cliente', -W2 + 0.05, -H2 + 0.2, 0.022, INK2, { weight: 500 });
+  ui(g, 'Hola, María', -W2 + 0.05, -H2 + 0.29, 0.042, INK, { weight: 700 });
+  // the status card, gold edge = the product's accent
+  const cy = -H2 + 0.33;
+  surface(g, S, -W2 + 0.04, cy, W2 * 2 - 0.08, 0.17, 0.03, PANEL2);
+  rr(g, -W2 + 0.04, cy, W2 * 2 - 0.08, 0.17, 0.03); glowLine(g, S, GOLD, 0.0025, 0.5 + 0.3 * MOTION.at(t, CUES.portal + 0.5, 0.6));
+  ui(g, 'TU CASO', -W2 + 0.07, cy + 0.045, 0.02, INK2, { role: 'mono', track: 0.16 });
+  ui(g, 'En proceso', -W2 + 0.07, cy + 0.095, 0.04, INK, { weight: 700 });
+  ui(g, 'Asilo · USCIS', -W2 + 0.07, cy + 0.135, 0.022, INK2);
+  // the timeline: done, next, the clock
+  const rows = [['Recibo de USCIS', 'Recibido', GREEN, 1], ['Biometría', '12 de diciembre', AMBER, 0], ['Permiso de trabajo', 'Día 152 de 180', GOLD, 2]];
+  rows.forEach(([a, b, c, kind], i) => {
+    const ry = cy + 0.24 + i * 0.12, e = MOTION.at(t, CUES.portal + 0.4 + i * 0.25, 0.35);
+    g.save(); g.globalAlpha = e; g.translate(0.03 * (1 - e), 0);
+    dot(g, S, -W2 + 0.075, ry, 0.016, c, 0.25); dot(g, S, -W2 + 0.075, ry, 0.007, c);
+    if (i < rows.length - 1) { g.beginPath(); g.moveTo(-W2 + 0.075, ry + 0.022); g.lineTo(-W2 + 0.075, ry + 0.1); g.strokeStyle = 'rgba(255,255,255,0.12)'; g.lineWidth = 0.002; g.stroke(); }
+    ui(g, a, -W2 + 0.11, ry - 0.004, 0.028, INK, { weight: 600 });
+    ui(g, b, -W2 + 0.11, ry + 0.032, 0.022, c === GOLD ? GOLD : INK2, { weight: 500 });
+    if (kind === 1) check(g, W2 - 0.08, ry, 0.014, GREEN);
+    if (kind === 2) { const bw = W2 * 2 - 0.19, p = 152 / 180 * MOTION.at(t, CUES.portal + 1.1, 1.2);
+      rr(g, -W2 + 0.11, ry + 0.05, bw, 0.012, 0.006); g.fillStyle = 'rgba(255,255,255,0.08)'; g.fill();
+      rr(g, -W2 + 0.11, ry + 0.05, bw * p, 0.012, 0.006); g.fillStyle = GOLD; g.fill(); }
+    g.restore();
+  });
+  // a last row that only the scroll reveals
+  ui(g, 'Te avisamos por WhatsApp', -W2 + 0.05, cy + 0.66, 0.024, INK2);
+  g.translate(0, -sy);
+  // status bar on top of the scrolled content: the time is the point (after hours)
+  g.fillStyle = '#0f1d36'; g.fillRect(-W2, -H2, W2 * 2, 0.1);
+  ui(g, '11:04 p. m.', -W2 + 0.05, -H2 + 0.07, 0.03, INK, { weight: 700 });
+  rr(g, W2 - 0.1, -H2 + 0.048, 0.05, 0.022, 0.006); g.strokeStyle = INK2; g.lineWidth = 0.002; g.stroke(); g.fillStyle = INK2; g.fillRect(W2 - 0.097, -H2 + 0.051, 0.03, 0.016);
+  g.restore(); g.restore();
+}
+function thumb(g, S, x, y, sc, a) {
+  // a soft silhouette of a thumb from the lower right: the only body in the film
+  g.save(); g.globalAlpha = a; g.translate(x, y); g.scale(sc, sc); g.rotate(-0.5);
+  const gr = g.createLinearGradient(0, -0.1, 0, 0.3); gr.addColorStop(0, 'rgba(10,18,34,0.0)'); gr.addColorStop(0.15, 'rgba(10,18,34,0.92)'); gr.addColorStop(1, 'rgba(6,12,24,1)');
+  g.beginPath(); g.ellipse(0, 0.12, 0.075, 0.2, 0, 0, TAU); g.fillStyle = gr; g.fill();
+  g.beginPath(); g.ellipse(0, -0.04, 0.05, 0.05, 0, Math.PI * 1.05, Math.PI * 1.95); g.strokeStyle = 'rgba(240,208,128,0.35)'; g.lineWidth = 0.004; g.stroke();
+  g.restore();
+}
+
+function portalAtNight(g, k, t, S) {
+  // push in, 6 s, slow ease-in-out, onto the status card; the thumb scrolls the case up (it leads, the rows answer)
+  const cam = CAM.base(); CAM.pushTo(cam, EASE.inOut(k), 0.0, -0.05, 1.05, 0.88);
+  stage(g, S, t, 0.25, -0.45, 0.6);
+  grid(g, S, cam, 0.9, 0.6);
+  // far plane: the office desk phone, small, dim and still: the problem, out of focus behind her evening
+  plane(g, S, cam, 0.7, (g) => { g.globalAlpha = 0.35; deskPhone(g, S, -0.3, -0.86, 0.5, 0, 0.3, t); g.globalAlpha = 1; });
+  const sc = MOTION.at(t, CUES.portal + 2.0, 4.0);
+  plane(g, S, cam, 0, (g) => { clientPhone(g, S, 0, 0.0, 1.18, EASE.inOut(sc), t, k); });
+  const ty = lerp(0.62, 0.40, EASE.inOut(sc)) + 0.02 * Math.sin(Math.PI * EASE.inOut(sc));
+  plane(g, S, cam, -0.15, (g) => { thumb(g, S, 0.27, ty, 1.2, clamp((t - CUES.portal - 0.7) * 2)); });
+}
+
+
+// A client card: the product's unit. (x, y) top-left, w x h; who = [name, case, status, colour]; k = its build 0..1
+const CLIENTS = [['María López', 'Asilo · I-589', 'En proceso', GOLD], ['José Ramírez', 'Permiso · I-765', 'Aprobado', GREEN], ['Ana Torres', 'Residencia · I-485', 'Cita 12 dic', AMBER],
+  ['Luis Herrera', 'Corte · EOIR', 'Audiencia', RED], ['Rosa Méndez', 'Petición · I-130', 'Recibido', GREEN], ['Carlos Díaz', 'Asilo · I-589', 'Día 152', GOLD],
+  ['Elena Cruz', 'FOIA', 'En trámite', AMBER], ['Pedro Núñez', 'Permiso · I-765', 'Renovar', AMBER], ['Sofía Reyes', 'Ciudadanía · N-400', 'Entrevista', GREEN],
+  ['Diego Vargas', 'Asilo · I-589', 'En proceso', GOLD], ['Lucía Ortiz', 'Residencia · I-485', 'Aprobado', GREEN], ['Miguel Ruiz', 'Corte · EOIR', 'Moción', RED]];
+function clientCard(g, S, x, y, w, h, who, k, lit = 0.5) {
+  if (k <= 0) return;
+  const [name, kind, status, col] = who, e = MOTION.back(clamp(k), 1.3);
+  g.save(); g.translate(x + w / 2, y + h / 2); g.scale(lerp(0.85, 1, e), lerp(0.85, 1, e)); g.translate(-w / 2, -h / 2);
+  surface(g, S, 0, 0, w, h, 0.02, PANEL, clamp(k * 2));
+  // the gold hairline draws itself around the card (the signature)
+  g.save(); rr(g, 0, 0, w, h, 0.02); g.setLineDash([2 * (w + h) * clamp(k * 1.4), 9]); glowLine(g, S, GOLD, 0.002, lit); g.restore();
+  g.globalAlpha = clamp(k * 2 - 0.5);
+  dot(g, S, 0.04, 0.045, 0.02, PANEL2); ui(g, name.split(' ').map((s) => s[0]).join(''), 0.04, 0.052, 0.018, INK2, { weight: 700, align: 'center' });
+  ui(g, name, 0.075, 0.042, 0.023, INK, { weight: 600 });
+  ui(g, kind, 0.075, 0.071, 0.018, INK2, { weight: 500 });
+  rr(g, 0.022, h - 0.046, 0.15, 0.032, 0.016); g.fillStyle = col + '33'; g.fill();
+  dot(g, S, 0.04, h - 0.03, 0.006, col); ui(g, status, 0.052, h - 0.023, 0.018, col, { weight: 600 });
+  g.restore();
+}
+const GX = 3, GW = 0.27, GH = 0.15, GAP = 0.025;
+const cardPos = (i) => [-(GX * GW + (GX - 1) * GAP) / 2 + (i % GX) * (GW + GAP), -0.34 + Math.floor(i / GX) * (GH + GAP)];
+
+function cardsForm(g, k, t, S) {
+  // match cut from the last bubble, then a pull back, 6 s, ease-in-out, from one card to the grid (the film's big move)
+  const t0 = CUES.cards, pull = EASE.inOut(MOTION.at(t, t0 + 1.0, 4.0)), [fx, fy] = cardPos(4);
+  const cam = CAM.base(); cam.dist = lerp(0.5, 1.15, pull); cam.x = (fx + GW / 2) * (1 - pull); cam.y = (fy + GH / 2) * (1 - pull);
+  stage(g, S, t, 0, -0.2);
+  grid(g, S, cam, 0.9);
+  // the counter keeps falling as cards appear
+  const n = Math.max(12, 47 - Math.floor((t - t0) * 3.2));
+  plane(g, S, cam, -0.25, (g) => {
+    g.globalAlpha = clamp((t - t0 - 1.5) * 2);
+    ui(g, 'LLAMADAS HOY', 0, -0.63, 0.022, INK3, { role: 'mono', align: 'center', track: 0.18 });
+    text(g, S, String(n), 0, -0.56, 0.07, INK, 1, -0.04, { role: 'display', weight: 700 }); g.globalAlpha = 1;
   });
   plane(g, S, cam, 0, (g) => {
-    const R = lerp(0.36, 0.2, EASE.inOut(Math.min(1, k * 1.4)));
-    // a disc lit from the upper left: shade() bands the light by the look (smooth, or toon steps), inkLine() outlines it
-    for (let i = 0; i < 8; i++) {
-      const l = 0.25 + 0.6 * i / 7, rr = R * 0.9 * (1 - 0.55 * i / 7);
-      g.beginPath(); g.arc(-R * 0.25 * i / 7, -R * 0.25 * i / 7, rr, 0, TAU); g.fillStyle = shade(PALETTE.dim, l); g.fill();
-    }
-    g.beginPath(); g.arc(0, 0, R * 0.9, 0, TAU); inkLine(g, S);
-    circle(g, S, 0, 0, R, PALETTE.accent, 0.006);
-    // the title rises in letter by letter; on a variable display face its weight breathes with the beat
-    const breathing = TYPE.roles.display?.axes?.wght ? breathe(t, BPM, 560, 760) : 700;
-    text(g, S, TITLE, 0, 0, 0.085, PALETTE.ink, 1, null, { weight: breathing, reveal: Math.min(1, k * 1.6), spread: 0.55 });
+    // the first question bubble folds into the first card, then the rest arrive one by one, staggered from the centre
+    const fold = clamp((t - t0) / 0.6);
+    if (fold < 1) { g.save(); g.globalAlpha = 1 - fold; g.translate(fx + GW / 2, fy + GH / 2); g.scale(1 - 0.4 * fold, 1 - 0.6 * fold); callBubble(g, S, '¿Cómo va mi caso?', 0, 0, 1, 1); g.restore(); }
+    CLIENTS.forEach((who, i) => {
+      const [x, y] = cardPos(i), order = [4, 1, 3, 5, 7, 0, 2, 6, 8, 10, 9, 11][i];
+      clientCard(g, S, x, y, GW, GH, who, MOTION.at(t, t0 + (i === 4 ? 0.2 : 1.2 + order * 0.28), 0.45), 0.5);
+    });
+  });
+}
+
+function clockRing(g, S, x, y, r, days, t) {
+  // the asylum clock: 180 days around a gold ring, the EAD mark at the top, colour alerts as ticks
+  g.beginPath(); g.arc(x, y, r, 0, TAU); g.strokeStyle = 'rgba(255,255,255,0.08)'; g.lineWidth = r * 0.12; g.stroke();
+  const a0 = -Math.PI / 2, a1 = a0 + TAU * days / 180;
+  g.beginPath(); g.arc(x, y, r, a0, a1); g.lineCap = 'round'; g.lineWidth = r * 0.12; g.strokeStyle = GOLD; g.save(); g.shadowColor = GOLD; g.shadowBlur = 16 * S.u / 1080; g.stroke(); g.restore();
+  for (const [d, c] of [[30, GREEN], [90, GREEN], [150, AMBER], [175, RED]]) {
+    const a = a0 + TAU * d / 180; dot(g, S, x + Math.cos(a) * r * 1.22, y + Math.sin(a) * r * 1.22, r * 0.05, c, days >= d ? 1 : 0.3);
+  }
+  text(g, S, String(Math.round(days)), x, y - r * 0.12, r * 0.55, INK, 1, -0.04, { role: 'display', weight: 700 });
+  ui(g, 'DÍAS DE 180', x, y + r * 0.38, r * 0.13, INK3, { role: 'mono', align: 'center', track: 0.16 });
+}
+function gridAlerts(g, k, t, S) {
+  // truck right to left, 6 s, slow ease-in-out, along the grid; one card opens forward into the asylum clock (it leads)
+  const t0 = CUES.grid, open = MOTION.at(t, t0 + 0.45, 0.6);
+  const cam = CAM.base(); CAM.truck(cam, EASE.inOut(k), 0.08, -0.06); CAM.dolly(cam, EASE.inOut(open), 1.1, 0.95);
+  stage(g, S, t, 0.2, -0.1);
+  grid(g, S, cam, 0.9);
+  plane(g, S, cam, 0.25, (g) => {
+    g.globalAlpha = lerp(1, 0, open);
+    CLIENTS.forEach((who, i) => { const [x, y] = cardPos(i); clientCard(g, S, x, y + 0.06, GW, GH, who, 1, 0.35); });
+    // the alert chips pulse in their colours, one wave across the grid
+    CLIENTS.forEach((who, i) => { const [x, y] = cardPos(i), p = Math.max(0, Math.sin((t - t0) * 3 - i * 0.5));
+      dot(g, S, x + GW - 0.03, y + 0.06 + 0.03, 0.008 + 0.006 * p, who[3], 0.5 + 0.5 * p); });
+    g.globalAlpha = 1;
+  });
+  // the open card: María's case, with the clock and her dated steps
+  plane(g, S, cam, -0.05, (g) => {
+    if (open <= 0) return;
+    const e = MOTION.back(open, 1.2), w = 0.78, h = 0.72;
+    g.save(); g.translate(0, 0.05); g.scale(lerp(0.35, 1, e), lerp(0.2, 1, e)); g.globalAlpha = clamp(open * 2);
+    surface(g, S, -w / 2, -h / 2, w, h, 0.035, PANEL2); rr(g, -w / 2, -h / 2, w, h, 0.035); glowLine(g, S, GOLD, 0.003, 0.8);
+    ui(g, 'María López', -w / 2 + 0.05, -h / 2 + 0.08, 0.036, INK, { weight: 700 });
+    ui(g, 'Asilo · I-589 · USCIS', -w / 2 + 0.05, -h / 2 + 0.12, 0.022, INK3);
+    const days = lerp(118, 152, EASE.out(MOTION.at(t, t0 + 0.8, 2.6)));
+    clockRing(g, S, 0, -0.04, 0.15, days, t);
+    const rows = [['Recibo USCIS', 'Recibido', GREEN], ['Biometría', '12 dic', AMBER], ['Fecha límite EAD', 'en 28 días', RED]];
+    rows.forEach(([a, b, c], i) => { const ry = 0.2 + i * 0.045, e2 = MOTION.at(t, t0 + 1.4 + i * 0.3, 0.3);
+      g.globalAlpha = e2; dot(g, S, -w / 2 + 0.065, ry - 0.008, 0.009, c); ui(g, a, -w / 2 + 0.09, ry, 0.022, INK, { weight: 600 }); ui(g, b, w / 2 - 0.05, ry, 0.022, c, { weight: 600, align: 'right' }); });
+    g.restore();
+  });
+  // the counter, small now, still falling
+  const n = Math.max(12, 30 - Math.floor((t - t0) * 3));
+  plane(g, S, cam, -0.2, (g) => { ui(g, `LLAMADAS HOY  ${n}`, 0, 0.5, 0.026, INK2, { role: 'mono', align: 'center', track: 0.14 }); });
+}
+
+function phoneRests(g, k, t, S) {
+  // locked-off, wide: the phone small in a big dark frame; half a ring, then nothing. The camera does not move.
+  const t0 = CUES.silence, cam = CAM.base(); CAM.dolly(cam, EASE.inOut(k), 1.6, 1.15);   // slow push in, 4.5 s, the only move
+  const half = t - t0 < 0.22 ? 1 : 0;
+  const settle = MOTION.spring(Math.max(0, t - t0 - 0.22), 0.5, 3);
+  stage(g, S, t, 0, 0.1, 1.6 * clamp((t - t0 - 0.8) / 2));
+  grid(g, S, cam, 0.9, 0.5);
+  // dust drifting up through the warm light: the air of a quiet office
+  const motes = lazy(() => { const r = rng(41); return Array.from({ length: 70 }, () => [r() - 0.5, r() * 1.8 - 0.9, 0.5 + r(), r()]); });
+  plane(g, S, cam, 0.15, (g) => { for (const [x, y, s, ph] of motes()) dot(g, S, x + 0.02 * Math.sin(t * 0.6 + ph * 9), ((y - t * 0.02 * s + 0.9) % 1.8 + 1.8) % 1.8 - 0.9, 0.0025 * s, GOLD, 0.25 * clamp((t - t0 - 0.6) / 1.5)); });
+  plane(g, S, cam, 0, (g) => {
+    const lift = half ? 0.8 : 0.8 * (1 - settle);
+    deskPhone(g, S, 0, 0.18, 0.8, Math.max(0, lift), half ? 1.3 : lerp(1.0, 0.55, clamp((t - t0) / 2)), t0 + 0.05);
+  });
+  // the counter lands on 0 and holds
+  plane(g, S, cam, -0.3, (g) => {
+    const n = t - t0 < 0.6 ? 12 - Math.floor((t - t0) / 0.6 * 12) : 0;
+    ui(g, 'LLAMADAS HOY', 0, -0.42, 0.034, INK3, { role: 'mono', align: 'center', track: 0.18 });
+    text(g, S, String(n), 0, -0.3, 0.16, n === 0 ? GOLD : INK, 1, -0.045, { role: 'display', weight: 700 });
+  });
+}
+
+function logoDraws(g, k, t, S) {
+  // crane up, 4 s, slow ease-out; the gold line that drew the phone unspools into the wordmark (the signature, changed)
+  const t0 = CUES.logo, cam = CAM.base(); CAM.crane(cam, EASE.out(k), -0.04, 0.0);
+  stage(g, S, t, 0, -0.1, 1);
+  const wash = EASE.inOut(MOTION.at(t, t0 + 0.1, 0.9));
+  g.save(); g.setTransform(1, 0, 0, 1, 0, 0); const cyy = S.H / 2 + 0.008 * S.u;
+  g.fillStyle = '#F8F6F0'; g.fillRect(0, cyy - wash * S.H * 0.6, S.W, wash * S.H * 1.2); g.restore();
+  const inkC = wash > 0.5 ? NAVY : INK;
+  plane(g, S, cam, 0, (g) => {
+    const draw = EASE.inOut(MOTION.at(t, t0, 0.6));
+    // the line: from the phone's last position into an underline beneath the wordmark
+    g.beginPath(); g.moveTo(-0.3 * draw, 0.008); g.lineTo(0.3 * draw, 0.008); glowLine(g, S, GOLD, 0.004, 1);
+    text(g, S, 'ImmigPath', 0, -0.1, 0.13, inkC, 1, -0.035, { role: 'display', weight: 700, reveal: MOTION.at(t, t0 + 0.25, 0.7), spread: 0.5 });
+    ui(g, 'Tu oficina, organizada.', 0, 0.09, 0.042, wash > 0.5 ? '#8A6A1E' : GOLD, { weight: 600, align: 'center', alpha: MOTION.at(t, t0 + 0.6, 0.4) });
+    // the call to action: a button-shaped pill, then the address
+    const c = MOTION.at(t, t0 + 1.0, 0.4), bw = 0.56, bh = 0.085;
+    g.save(); g.globalAlpha = c; g.translate(0, 0.25 + 0.03 * (1 - c));
+    rr(g, -bw / 2, -bh / 2, bw, bh, bh / 2); g.fillStyle = NAVY; g.fill();
+    ui(g, 'Prueba 15 días gratis', 0, 0.013, 0.036, GOLD, { weight: 700, align: 'center' });
+    g.restore();
+    ui(g, 'immigpath.com', 0, 0.37, 0.036, wash > 0.5 ? NAVY : INK2, { weight: 600, align: 'center', alpha: MOTION.at(t, t0 + 1.3, 0.4) });
   });
 }
 

@@ -1,0 +1,87 @@
+{
+ "query": "telephone ringing",
+ "type": "sound",
+ "results": [
+  {
+   "source": "wikimedia",
+   "id": "59344897",
+   "title": "Australia ringing tone.ogg",
+   "creator": "HandIsNotNookls",
+   "licence": "cc-by-sa",
+   "page": "https://commons.wikimedia.org/wiki/File:Australia_ringing_tone.ogg",
+   "file": "https://upload.wikimedia.org/wikipedia/commons/a/a6/Australia_ringing_tone.ogg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+   "thumb": null,
+   "type": "sound",
+   "licence_url": "https://creativecommons.org/licenses/by-sa/4.0",
+   "licence_name": "CC BY-SA 4.0",
+   "n": 1
+  },
+  {
+   "source": "wikimedia",
+   "id": "4223230",
+   "title": "Model 500 Telephone British ring.ogg",
+   "creator": "CianMcCann",
+   "licence": "cc-by-sa",
+   "page": "https://commons.wikimedia.org/wiki/File:Model_500_Telephone_British_ring.ogg",
+   "file": "https://upload.wikimedia.org/wikipedia/commons/e/e7/Model_500_Telephone_British_ring.ogg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+   "thumb": null,
+   "type": "sound",
+   "licence_url": "https://creativecommons.org/licenses/by-sa/3.0",
+   "licence_name": "CC BY-SA 3.0",
+   "n": 2
+  },
+  {
+   "source": "wikimedia",
+   "id": "106420944",
+   "title": "MY Ringing tone.ogg",
+   "creator": "OtisElevatorGuy1",
+   "licence": "cc-by-sa",
+   "page": "https://commons.wikimedia.org/wiki/File:MY_Ringing_tone.ogg",
+   "file": "https://upload.wikimedia.org/wikipedia/commons/a/a2/MY_Ringing_tone.ogg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+   "thumb": null,
+   "type": "sound",
+   "licence_url": "https://creativecommons.org/licenses/by-sa/4.0",
+   "licence_name": "CC BY-SA 4.0",
+   "n": 3
+  },
+  {
+   "source": "wikimedia",
+   "id": "5343196",
+   "title": "Telephone.ogg",
+   "creator": "Dsw4.",
+   "licence": "pd",
+   "page": "https://commons.wikimedia.org/wiki/File:Telephone.ogg",
+   "file": "https://upload.wikimedia.org/wikipedia/commons/1/1c/Telephone.ogg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+   "thumb": null,
+   "type": "sound",
+   "licence_name": "Public domain",
+   "n": 4
+  },
+  {
+   "source": "wikimedia",
+   "id": "82166315",
+   "title": "Ring Leitmotiv c43.mid",
+   "creator": "Peter Billam",
+   "licence": "pd",
+   "page": "https://commons.wikimedia.org/wiki/File:Ring_Leitmotiv_c43.mid",
+   "file": "https://upload.wikimedia.org/wikipedia/commons/4/45/Ring_Leitmotiv_c43.mid?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+   "thumb": null,
+   "type": "sound",
+   "licence_name": "Public domain",
+   "n": 5
+  },
+  {
+   "source": "wikimedia",
+   "id": "82166320",
+   "title": "Ring Leitmotiv c46.mid",
+   "creator": "Peter Billam",
+   "licence": "pd",
+   "page": "https://commons.wikimedia.org/wiki/File:Ring_Leitmotiv_c46.mid",
+   "file": "https://upload.wikimedia.org/wikipedia/commons/7/72/Ring_Leitmotiv_c46.mid?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+   "thumb": null,
+   "type": "sound",
+   "licence_name": "Public domain",
+   "n": 6
+  }
+ ]
+}
