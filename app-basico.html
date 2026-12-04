@@ -59,6 +59,26 @@
   </script>
   <style>* { box-sizing:border-box; margin:0; padding:0; } body { font-family:'Segoe UI',Inter,sans-serif; background:#F1F5F9; } ::-webkit-scrollbar{width:6px} ::-webkit-scrollbar-thumb{background:#CBD5E1;border-radius:3px}</style>
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@latest/tabler-icons.min.css"/>
+<style>
+.ip-topbar{display:none}
+.ip-backdrop{display:none}
+@media (max-width:860px){
+  .ip-sidebar{transform:translateX(-100%);transition:transform .22s ease;box-shadow:none!important;width:270px!important;max-width:84vw}
+  .ip-sidebar.ip-open{transform:translateX(0);box-shadow:8px 0 30px rgba(15,23,42,.25)!important}
+  .ip-backdrop.ip-open{display:block;position:fixed;inset:0;background:rgba(15,23,42,.45);z-index:39}
+  .ip-main{margin-left:0!important;padding-top:56px}
+  .ip-head{padding:16px 14px 10px!important}
+  .ip-stats{flex-shrink:1!important;width:100%}
+  .ip-stats>*{flex:1 1 auto}
+  .ip-toolbar{flex-wrap:wrap;padding:4px 14px 12px!important;position:static!important}
+  .ip-toolbar>*{min-width:0}
+  .ip-search{flex:1 1 100%!important;order:-1}
+  .ip-cardrow{flex-wrap:wrap}
+  .ip-cardrow>:first-child{flex:1 1 100%!important}
+  .ip-cardrow>:last-child{margin-left:auto}
+  .ip-topbar{display:flex;position:fixed;top:0;left:0;right:0;height:56px;z-index:38;background:#fff;border-bottom:1px solid #E2E8F0;align-items:center;gap:10px;padding:0 14px;box-shadow:0 1px 6px rgba(15,23,42,.06)}
+}
+</style>
 </head>
 <body>
 <div id="root"></div>
@@ -491,7 +511,7 @@ function App(){
   const[showChecklist,setShowChecklist]=useState(false);
   const[openMenuId,setOpenMenuId]=useState(null);
   const[lang,setLang]=useState("es");
-  const[activeNav,setActiveNav]=useState("monitor");
+  const[activeNav,setActiveNav]=useState("monitor");const[menuMovil,setMenuMovil]=useState(false);
   const[historialCliente,setHistorialCliente]=useState(null);
   const[historialData,setHistorialData]=useState([]);const[pdfOpts,setPdfOpts]=useState({sistema:"todos",estado:"todos"});
   const[showAddUser,setShowAddUser]=useState(false);const[newUserEmail,setNewUserEmail]=useState("");const[newUserPass,setNewUserPass]=useState("");const[addUserMsg,setAddUserMsg]=useState("");
@@ -1725,7 +1745,13 @@ const loadTeam=async()=>{
   ];
 
   return(<div style={{fontFamily:"'Segoe UI',Inter,system-ui,sans-serif",minHeight:"100vh",background:"#F8FAFC",display:"flex"}}>
-    <div style={{width:240,minHeight:"100vh",background:"#fff",display:"flex",flexDirection:"column",position:"fixed",left:0,top:0,bottom:0,zIndex:40,flexShrink:0,borderRight:"1px solid #E2E8F0",boxShadow:"2px 0 8px rgba(0,0,0,0.04)"}}>
+    <div className={"ip-topbar"}>
+      <button onClick={()=>setMenuMovil(true)} aria-label={t("Abrir menú","Open menu")} style={{width:40,height:40,borderRadius:10,border:"1px solid #E2E8F0",background:"#fff",fontSize:20,cursor:"pointer",display:"flex",alignItems:"center",justifyContent:"center",color:"#0F172A",flexShrink:0}}>☰</button>
+      {officeLogo?<img src={officeLogo} alt="Logo" style={{height:30,width:30,borderRadius:8,objectFit:"contain"}}/>:<div style={{width:30,height:30,borderRadius:8,background:"linear-gradient(135deg,#3B82F6,#1E40AF)",display:"flex",alignItems:"center",justifyContent:"center",fontSize:15}}>⚖️</div>}
+      <div style={{fontWeight:800,fontSize:15,color:"#0F172A",whiteSpace:"nowrap",overflow:"hidden",textOverflow:"ellipsis",minWidth:0}}>{officeName||"ImmigPath"}</div>
+    </div>
+    <div className={"ip-backdrop"+(menuMovil?" ip-open":"")} onClick={()=>setMenuMovil(false)}></div>
+    <div className={"ip-sidebar"+(menuMovil?" ip-open":"")} style={{width:240,minHeight:"100vh",background:"#fff",display:"flex",flexDirection:"column",position:"fixed",left:0,top:0,bottom:0,zIndex:40,flexShrink:0,borderRight:"1px solid #E2E8F0",boxShadow:"2px 0 8px rgba(0,0,0,0.04)"}}>
       <div style={{padding:"20px 20px 16px",borderBottom:"1px solid #F1F5F9"}}>
         <div style={{display:"flex",alignItems:"center",gap:10,marginBottom:8}}>
           {officeLogo
@@ -1742,7 +1768,7 @@ const loadTeam=async()=>{
           <span style={{fontSize:10,fontWeight:700,color:"#A5B4FC",letterSpacing:"0.05em"}}>PLAN BÁSICO</span>
         </div>
       </div>
-      <nav style={{flex:1,padding:"12px 0",overflowY:"auto"}}>
+      <nav onClick={()=>setMenuMovil(false)} style={{flex:1,padding:"12px 0",overflowY:"auto"}}>
         {navItems.map(n=>{
           const active = activeNav===n.id;
           return(
@@ -1771,13 +1797,13 @@ const loadTeam=async()=>{
         </div>
       </div>
     </div>
-    <div style={{marginLeft:240,flex:1,minWidth:0}}>
-      <div style={{background:"#F8FAFC",padding:"24px 24px 16px",display:"flex",alignItems:"flex-start",justifyContent:"space-between",gap:14,flexWrap:"wrap"}}>
+    <div className="ip-main" style={{marginLeft:240,flex:1,minWidth:0}}>
+      <div className="ip-head" style={{background:"#F8FAFC",padding:"24px 24px 16px",display:"flex",alignItems:"flex-start",justifyContent:"space-between",gap:14,flexWrap:"wrap"}}>
         <div style={{minWidth:220,flex:"1 1 260px"}}>
           <div style={{fontSize:26,fontWeight:800,color:"#0F172A",letterSpacing:"-0.02em"}}>{t("Gestión de casos","Case management")}</div>
           <div style={{fontSize:13,color:"#64748B",marginTop:3}}>{t("Administra expedientes, fechas, pagos y seguimiento migratorio desde un solo lugar.","Manage files, dates, payments and immigration tracking from one place.")}</div>
         </div>
-        <div style={{display:"flex",gap:10,alignItems:"stretch",flexWrap:"wrap",flexShrink:0}}>
+        <div className="ip-stats" style={{display:"flex",gap:10,alignItems:"stretch",flexWrap:"wrap",flexShrink:0}}>
           <div style={{background:"#fff",border:"1px solid #E2E8F0",borderRadius:10,padding:"8px 16px",display:"flex",alignItems:"center",gap:9}}>
             <span style={{fontSize:15}}>👥</span>
             <div style={{textAlign:"center"}}><div style={{fontSize:16,fontWeight:800,color:"#0F172A",lineHeight:1.15}}>{clientes.length}</div><div style={{fontSize:10,color:"#64748B"}}>{t("clientes","clients")}</div></div>
@@ -1793,7 +1819,7 @@ const loadTeam=async()=>{
           <button onClick={openAdd} style={{background:"#2563EB",color:"#fff",border:"none",borderRadius:10,padding:"10px 22px",fontWeight:700,fontSize:13,cursor:"pointer",whiteSpace:"nowrap",boxShadow:"0 2px 6px rgba(37,99,235,0.30)"}}>+ {t("Nuevo Cliente","New Client")}</button>
         </div>
       </div>
-      <div style={{background:"#F8FAFC",borderBottom:"1px solid #E2E8F0",padding:"4px 24px 14px",display:"flex",alignItems:"center",gap:10,position:"sticky",top:0,zIndex:30}} onClick={e=>{if(!e.target.closest('#dropdown-filtro-b')&&!e.target.closest('#btn-dropdown-filtro-b'))setShowDropdownFiltro(false);}}>
+      <div className="ip-toolbar" style={{background:"#F8FAFC",borderBottom:"1px solid #E2E8F0",padding:"4px 24px 14px",display:"flex",alignItems:"center",gap:10,position:"sticky",top:0,zIndex:30}} onClick={e=>{if(!e.target.closest('#dropdown-filtro-b')&&!e.target.closest('#btn-dropdown-filtro-b'))setShowDropdownFiltro(false);}}>
         <div style={{position:"relative",flexShrink:0}} id="dropdown-filtro-b">
           <button id="btn-dropdown-filtro-b" onClick={()=>setShowDropdownFiltro(v=>!v)} style={{display:"flex",alignItems:"center",gap:6,padding:"10px 16px",borderRadius:10,fontSize:13,fontWeight:600,background:filtroSistema!=="todos"||filtroStatus!=="todos"?"#EFF6FF":"#fff",color:filtroSistema!=="todos"||filtroStatus!=="todos"?"#1E40AF":"#374151",border:filtroSistema!=="todos"||filtroStatus!=="todos"?"1px solid #BFDBFE":"1px solid #E2E8F0",cursor:"pointer",whiteSpace:"nowrap"}}>
             <span style={{fontSize:14}}>{filtroSistema==="todos"?"🗂":filtroSistema==="uscis"?"🏛":filtroSistema==="eoir"?"⚖️":filtroSistema==="foia"?"📂":"🚫"}</span>
@@ -1827,7 +1853,7 @@ const loadTeam=async()=>{
             </div>
           )}
         </div>
-        <div style={{flex:1,display:"flex",gap:6,alignItems:"center",minWidth:0}}>
+        <div className="ip-search" style={{flex:1,display:"flex",gap:6,alignItems:"center",minWidth:0}}>
           <div style={{flex:1,display:"flex",alignItems:"center",gap:8,background:"#fff",border:"1px solid #E2E8F0",borderRadius:10,padding:"0 14px",minWidth:0}}>
             <span style={{fontSize:14,color:"#94A3B8",flexShrink:0}}>🔍</span>
             <input value={búsqueda} onChange={e=>setBúsqueda(e.target.value)} onKeyDown={e=>e.key==="Enter"&&setBusquedaActiva(búsqueda)} placeholder={t("Buscar por nombre, número de recibo o A-Number...","Search by name, receipt number or A-Number...")} style={{flex:1,padding:"10px 0",border:"none",fontSize:13,background:"transparent",outline:"none",minWidth:0}}/>
@@ -1876,7 +1902,7 @@ const loadTeam=async()=>{
             return(
               <div key={c.id} style={{background:c.deportado?"#FFF8F8":"#fff",borderRadius:14,border:c.deportado?"1.5px solid #FECACA":"0.5px solid #E2E8F0",borderLeft:c.deportado?"4px solid #DC2626":undefined,boxShadow:"0 1px 4px rgba(0,0,0,0.04)",overflow:"hidden",transition:"box-shadow 0.15s"}} onMouseEnter={e=>e.currentTarget.style.boxShadow="0 4px 16px rgba(0,0,0,0.08)"} onMouseLeave={e=>e.currentTarget.style.boxShadow="0 1px 4px rgba(0,0,0,0.04)"}>
                 <div style={{padding:"14px 16px 10px"}}>
-                  <div style={{display:"flex",alignItems:"center",gap:10}}>
+                  <div className="ip-cardrow" style={{display:"flex",alignItems:"center",gap:10}}>
                     <div style={{display:"flex",alignItems:"center",gap:10,flex:1,minWidth:0,cursor:"pointer"}} onClick={()=>{const nExp=exp?null:c.id;setExpandedId(nExp);setActiveCasoTab({});if(nExp)cargarPagosCliente(nExp);}}>
                       <div style={{flex:1,minWidth:0}}>
                         <div style={{display:"flex",alignItems:"center",gap:6,flexWrap:"wrap",marginBottom:3}}>
