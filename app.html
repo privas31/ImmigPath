@@ -2066,8 +2066,9 @@ const loadTeam=async()=>{
     const st=getStatusCliente(c);
     if(filtroStatus!=="todos"&&st!==filtroStatus)return false;
     if(filtroSistema!=="todos"&&!(c.casos||[]).some(ca=>ca.sistema===filtroSistema))return false;
-    const q=búsqueda.toLowerCase();
-    return!q||c.nombre.toLowerCase().includes(q)||(c.alienNum||"").replace(/\D/g,"").includes(q.replace(/\D/g,""))||(c.encargada||"").toLowerCase().includes(q)||(c.paisOrigen||"").toLowerCase().includes(q)||(c.expediente||"").toLowerCase().includes(q)||(c.casos||[]).some(ca=>(ca.receiptNum||"").toLowerCase().includes(q)||(ca.foiaTracking||"").toLowerCase().includes(q));
+    const nrm=v=>String(v||"").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/\s+/g," ").trim();
+    const q=nrm(búsqueda);const qd=q.replace(/\D/g,"");
+    return!q||nrm(c.nombre).includes(q)||(qd.length>=3&&(c.alienNum||"").replace(/\D/g,"").includes(qd))||nrm(c.encargada).includes(q)||nrm(c.paisOrigen).includes(q)||nrm(c.expediente).includes(q)||(c.casos||[]).some(ca=>nrm(ca.receiptNum).includes(q)||nrm(ca.foiaTracking).includes(q));
   }).sort((a,b)=>{
     if(sortBy==="fecha"){const fa=getPróximaFecha(a),fb=getPróximaFecha(b);if(!fa)return 1;if(!fb)return -1;return new Date(fa)-new Date(fb);}
     return a.nombre.localeCompare(b.nombre);
