@@ -4,6 +4,43 @@
   <meta charset="UTF-8"/>
   <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
   <title>ImmigPath — Monitor</title>
+  <link rel="manifest" href="manifest.json"/>
+  <meta name="theme-color" content="#1E40AF"/>
+  <link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png"/>
+  <link rel="apple-touch-icon" href="icons/apple-touch-icon.png"/>
+  <meta name="apple-mobile-web-app-capable" content="yes"/>
+  <meta name="mobile-web-app-capable" content="yes"/>
+  <meta name="apple-mobile-web-app-status-bar-style" content="default"/>
+  <meta name="apple-mobile-web-app-title" content="Mi Monitor"/>
+  <script>if("serviceWorker" in navigator){window.addEventListener("load",function(){navigator.serviceWorker.register("sw.js").catch(function(){});});}</script>
+  <style>
+  .ip-topbar{display:none}
+  .ip-backdrop{display:none}
+  @media (max-width:860px){
+    .ip-sidebar{transform:translateX(-100%);transition:transform .22s ease;box-shadow:none!important;width:270px!important;max-width:84vw}
+    .ip-sidebar.ip-open{transform:translateX(0);box-shadow:8px 0 30px rgba(15,23,42,.25)!important}
+    .ip-backdrop.ip-open{display:block;position:fixed;inset:0;background:rgba(15,23,42,.45);z-index:39}
+    .ip-main{margin-left:0!important;padding-top:calc(56px + env(safe-area-inset-top))}
+    .ip-topbar{display:flex;position:fixed;top:0;left:0;right:0;height:calc(56px + env(safe-area-inset-top));padding:env(safe-area-inset-top) 14px 0;z-index:38;background:#fff;border-bottom:1px solid #E2E8F0;align-items:center;gap:10px;box-shadow:0 1px 6px rgba(15,23,42,.06)}
+    .ip-sidebar{padding-top:env(safe-area-inset-top)}
+    .ip-head{padding:16px 14px 10px!important}
+    .ip-stats{flex-shrink:1!important;width:100%}
+    .ip-stats>*{flex:1 1 auto}
+    .ip-toolbar{padding:4px 14px 12px!important;position:static!important}
+    .ip-toolbar>*{min-width:0}
+    .ip-search{flex:1 1 100%!important;order:-1;min-width:0!important}
+    .ip-view{padding:16px 14px 28px!important}
+    .ip-2col{grid-template-columns:minmax(0,1fr)!important}
+    .ip-crow{flex-wrap:wrap;padding:16px!important;gap:12px!important}
+    .ip-crow>:first-child{flex:1 1 100%!important}
+    .ip-crow>:last-child{flex:1 1 100%;min-width:0!important;border-left:none!important;padding-left:0!important;border-top:1px solid #E2E8F0;padding-top:12px}
+    .ip-shrink{max-width:100%;min-width:0}
+    .ip-shrink select{min-width:0;max-width:100%}
+    .cal-dia{padding:3px!important}
+    .cal-dia .cal-chip{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;word-break:normal!important;font-size:9.5px!important;padding:2px 3px!important;border-left-width:2px!important}
+    .cal-dia .cal-mas{display:none}
+  }
+  </style>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/react/18.2.0/umd/react.production.min.js"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/react-dom/18.2.0/umd/react-dom.production.min.js"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/babel-standalone/7.23.2/babel.min.js"></script>
@@ -18,6 +55,8 @@
   </script>
   <script src="https://unpkg.com/jspdf-autotable@3.8.2/dist/jspdf.plugin.autotable.min.js"></script>
   <script src="https://unpkg.com/pdf-lib@1.17.1/dist/pdf-lib.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/exceljs/4.4.0/exceljs.min.js"></script>
   <script type="module">
     import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js";
     import { getAuth, signInWithEmailAndPassword, signOut, onAuthStateChanged, createUserWithEmailAndPassword } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-auth.js";
@@ -38,7 +77,10 @@
     const auth = getAuth(app);
     const db = getFirestore(app);
     const storage = getStorage(app);
-    window._firebase = { auth, db, storage, signInWithEmailAndPassword, signOut, onAuthStateChanged, createUserWithEmailAndPassword, collection, addDoc, getDocs, updateDoc, deleteDoc, doc, query, orderBy, where, setDoc, getDoc, ref, uploadBytesResumable, getDownloadURL, deleteObject };
+    // App secundaria solo para crear usuarios nuevos sin cerrar la sesión del administrador
+    const appAltaUsuarios = initializeApp(firebaseConfig, "altaUsuarios");
+    const authAltaUsuarios = getAuth(appAltaUsuarios);
+    window._firebase = { auth, authAltaUsuarios, db, storage, signInWithEmailAndPassword, signOut, onAuthStateChanged, createUserWithEmailAndPassword, collection, addDoc, getDocs, updateDoc, deleteDoc, doc, query, orderBy, where, setDoc, getDoc, ref, uploadBytesResumable, getDownloadURL, deleteObject };
 
     // Cargar logo y nombre de oficina desde ?o= antes del login
     (async()=>{
@@ -58,7 +100,7 @@
       }
     })();
   </script>
-  <style>* { box-sizing:border-box; margin:0; padding:0; } body { font-family:'Segoe UI',Inter,sans-serif; background:#F1F5F9; } ::-webkit-scrollbar{width:6px} ::-webkit-scrollbar-thumb{background:#CBD5E1;border-radius:3px}</style>
+  <style>.cli-grid{display:grid;grid-template-columns:340px minmax(0,1fr);gap:18px;min-height:0;flex:1}.cli-grid .cli-col{overflow-y:auto;max-height:calc(94vh - 140px)}@media (max-width:900px){.cli-grid{grid-template-columns:1fr;overflow-y:auto}.cli-grid .cli-col{max-height:none;overflow:visible}}.cal-dia .cal-mas{opacity:0;transition:opacity .15s}.cal-dia:hover .cal-mas{opacity:1}.cal-dia:hover{box-shadow:inset 0 0 0 1px #DBEAFE}* { box-sizing:border-box; margin:0; padding:0; } body { font-family:'Segoe UI',Inter,sans-serif; background:#F1F5F9; } ::-webkit-scrollbar{width:6px} ::-webkit-scrollbar-thumb{background:#CBD5E1;border-radius:3px}</style>
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@latest/tabler-icons.min.css"/>
 <style>
 .ip-topbar{display:none}
@@ -89,7 +131,7 @@
 <body>
 <div id="root"></div>
 <script type="text/babel">
-console.log("%cImmigPath Profesional — versión 2026-07-21-AY","background:#0C447C;color:#fff;padding:3px 10px;border-radius:6px;font-weight:bold");
+console.log("%cImmigPath Profesional — versión 2026-12-05-MONITOR","background:#0C447C;color:#fff;padding:3px 10px;border-radius:6px;font-weight:bold");
 const { useState, useEffect, useCallback } = React;
 
 //  Configuracin 
@@ -104,18 +146,20 @@ const SISTEMAS = {
 const FOIA_ESTADOS = ["Enviado","En proceso","Respuesta recibida","Cerrado"];
 const PROCESOS_COMUNES = ["Asilo (I-589)","Permiso de trabajo (I-765)","Ajuste de estatus (I-485)","Peticion familiar (I-130)","Advance Parole (I-131)","Naturalizacion (N-400)","Renovar Green Card (I-90)","Cancelación de deportación","FOIA","Consultoria","Otro"];
 function getStatusConfig(){return{
-  vencido:{label:t("Vencida","Overdue"),color:"#DC2626",bg:"#FEF2F2",border:"#FECACA",icon:"🔴"},
-  hoy:{label:t("Hoy","Today"),color:"#EA580C",bg:"#FFF7ED",border:"#FED7AA",icon:"🟠"},
-  urgente:{label:t("Urgente","Urgent"),color:"#D97706",bg:"#FFFBEB",border:"#FDE68A",icon:"🟡"},
+  vencido:{label:t("Fecha pasada","Past date"),color:"#64748B",bg:"#F1F5F9",border:"#E2E8F0",icon:"⚪"},
+  hoy:{label:t("Hoy","Today"),color:"#DC2626",bg:"#FEF2F2",border:"#FECACA",icon:"🔴"},
+  urgente:{label:t("Urgente","Urgent"),color:"#DC2626",bg:"#FEF2F2",border:"#FECACA",icon:"🔴"},
   proximo:{label:t("Próxima","Upcoming"),color:"#2563EB",bg:"#EFF6FF",border:"#BFDBFE",icon:"🔵"},
   ok:{label:t("Al día","On Track"),color:"#16A34A",bg:"#F0FDF4",border:"#BBF7D0",icon:"🟢"},
   deportado:{label:t("Deportado/Removido","Deported/Removed"),color:"#DC2626",bg:"#FEE2E2",border:"#FECACA",icon:"🚫"},
-  pendiente:{label:t("Pendiente","Pending"),color:"#6B7280",bg:"#F9FAFB",border:"#E5E7EB",icon:"⚪"},
+  pendiente:{label:t("Sin fecha","No date"),color:"#94A3B8",bg:"#F9FAFB",border:"#E5E7EB",icon:"⚪"},
 };}
 const STATUS_CONFIG = getStatusConfig();
 
 //  Helpers 
 function getStatus(f){if(!f)return"pendiente";const h=new Date();h.setHours(0,0,0,0);const d=Math.round((new Date(f+"T00:00:00")-h)/86400000);if(d<0)return"vencido";if(d===0)return"hoy";if(d<=3)return"urgente";if(d<=14)return"proximo";return"ok";}
+// "Iliana O." y "Iliana Orbegozo" cuentan como la misma encargada (se agrupa por primer nombre)
+function claveEncargada(n){const w=String(n||"").normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase().trim().split(/\s+/)[0]||"";return w.replace(/[^a-z]/g,"");}
 function getDias(f){if(!f)return null;const h=new Date();h.setHours(0,0,0,0);return Math.round((new Date(f+"T00:00:00")-h)/86400000);}
 function fmt(f){if(!f)return"—";const[y,m,d]=f.split("-");return`${m}/${d}/${y}`;}
 function fmtA(a){const c=(a||"").replace(/\D/g,"").slice(0,9);if(c.length<=3)return c;if(c.length<=6)return c.slice(0,3)+"-"+c.slice(3);return c.slice(0,3)+"-"+c.slice(3,6)+"-"+c.slice(6);}
@@ -644,12 +688,13 @@ function DocPanel({clienteId, clienteNombre, officeData, userData, docsCliente, 
 //  MAIN APP 
 function App(){
   const[user,setUser]=useState(null);const[userData,setUserData]=useState(null);const[officeData,setOfficeData]=useState(null);const[officeLogo,setOfficeLogo]=useState(null);
+  const officeId=officeData?.id||userData?.officeId||"";
   const[enabledModules,setEnabledModules]=useState(["immigration"]);
   const[authLoading,setAuthLoading]=useState(true);
   const[officeDisabled,setOfficeDisabled]=useState(false);
   const[clientes,setClientes]=useState([]);const[loading,setLoading]=useState(false);const[solicitudesServicio,setSolicitudesServicio]=useState([]);
   const[showModal,setShowModal]=useState(false);const[editId,setEditId]=useState(null);const[formCliente,setFormCliente]=useState(emptyCliente);
-  const[filtroStatus,setFiltroStatus]=useState("todos");const[filtroSistema,setFiltroSistema]=useState("todos");
+  const[filtroStatus,setFiltroStatus]=useState("todos");const[filtroEncargada,setFiltroEncargadaRaw]=useState(()=>{try{return localStorage.getItem("filtroEncargada")||"todas";}catch(e){return "todas";}});const setFiltroEncargada=v=>{setFiltroEncargadaRaw(v);try{localStorage.setItem("filtroEncargada",v);}catch(e){}};const[filtroSistema,setFiltroSistema]=useState("todos");
   const[showDropdownFiltro,setShowDropdownFiltro]=useState(false);
   const[búsqueda,setBúsqueda]=useState("");const[busquedaActiva,setBusquedaActiva]=useState("");const[saving,setSaving]=useState(false);
   const[toast,setToast]=useState(null);const[sortBy,setSortBy]=useState("fecha");
@@ -680,7 +725,24 @@ function App(){
   const[showChecklist,setShowChecklist]=useState(false);
   const[openMenuId,setOpenMenuId]=useState(null);
   const[lang,setLang]=useState("es");
-  const[activeNav,setActiveNav]=useState("monitor");const[menuMovil,setMenuMovil]=useState(false);
+  const[activeNav,setActiveNav]=useState("inicio");const[menuMovil,setMenuMovil]=useState(false);
+  const[showPendientes,setShowPendientes]=useState(false);
+  const[pendientes,setPendientes]=useState(()=>{try{const s=localStorage.getItem('ip_pendientes');return s?JSON.parse(s):[];}catch(e){return[];}});
+  const[nuevoPendiente,setNuevoPendiente]=useState('');
+  const agregarPendiente=()=>{
+    const txt=(nuevoPendiente||'').trim();
+    if(!txt)return;
+    const nuevo={id:Date.now(),texto:txt,fecha:new Date().toLocaleString('es',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'})};
+    const lista=[nuevo,...pendientes];
+    setPendientes(lista);
+    localStorage.setItem('ip_pendientes',JSON.stringify(lista));
+    setNuevoPendiente('');
+  };
+  const borrarPendiente=(id)=>{
+    const lista=pendientes.filter(p=>p.id!==id);
+    setPendientes(lista);
+    localStorage.setItem('ip_pendientes',JSON.stringify(lista));
+  };
   const[historialCliente,setHistorialCliente]=useState(null);
   const[historialData,setHistorialData]=useState([]);const[pdfOpts,setPdfOpts]=useState({sistema:"todos",estado:"todos",tipo:"clientes",estadoEnvio:"todos"});
   const[showAddUser,setShowAddUser]=useState(false);const[newUserEmail,setNewUserEmail]=useState("");const[newUserPass,setNewUserPass]=useState("");const[addUserMsg,setAddUserMsg]=useState("");
@@ -696,6 +758,17 @@ function App(){
   const[i589Cliente,setI589Cliente]=useState(null);
   const[i589Comentario,setI589Comentario]=useState("");
   const[i589Saving,setI589Saving]=useState(false);
+  // ── Forma Asilo New + Reporte de Asilo ──
+  const[showReportesMenu,setShowReportesMenu]=useState(false);
+  const[formsOpen,setFormsOpen]=useState(false);const[borradoresFiltro,setBorradoresFiltro]=useState("");
+  const[showReporteAsilo,setShowReporteAsilo]=useState(false);const[reporteTipo,setReporteTipo]=useState("asilo");const[calRef,setCalRef]=useState(()=>new Date());const[calVista,setCalVista]=useState("mes");const[inicioBusq,setInicioBusq]=useState("");const[expBusq,setExpBusq]=useState("");const[expFiltro,setExpFiltro]=useState("todos");const[expOrden,setExpOrdenRaw]=useState(()=>{try{return localStorage.getItem("expOrden")||"fecha";}catch(e){return "fecha";}});const setExpOrden=v=>{setExpOrdenRaw(v);try{localStorage.setItem("expOrden",v);}catch(e){}};const[notasCal,setNotasCal]=useState([]);const[casoTab,setCasoTab]=useState(0);const[casoPicker,setCasoPicker]=useState(false);const[showDups,setShowDups]=useState(false);const[dupKeep,setDupKeep]=useState({});const[dupUniendo,setDupUniendo]=useState(null);
+  const[dupsIgnorados,setDupsIgnorados]=useState(()=>{try{return JSON.parse(localStorage.getItem("dupsIgnorados")||"[]");}catch(e){return [];}});const[est,setEst]=useState(null);const[estCfg,setEstCfg]=useState({});const[estCfgEdit,setEstCfgEdit]=useState(null);const[estimadosList,setEstimadosList]=useState([]);const[notaEdit,setNotaEdit]=useState(null);const[notaGuardando,setNotaGuardando]=useState(false);const[raSel,setRaSel]=useState("");
+  const[raBusq,setRaBusq]=useState("");const[raPais,setRaPais]=useState("");
+  const[raDesde,setRaDesde]=useState("");const[raHasta,setRaHasta]=useState("");
+  const[showAsiloNew,setShowAsiloNew]=useState(false);
+  const[asiloSubs,setAsiloSubs]=useState([]);const[asiloLoading,setAsiloLoading]=useState(false);
+  const[asiloTab,setAsiloTab]=useState("pendientes");const[asiloAbierto,setAsiloAbierto]=useState(null);
+  const[asiloVincular,setAsiloVincular]=useState("");const[formTipo,setFormTipo]=useState("ASILO");
 
   const[showPagosConfig,setShowPagosConfig]=useState(false);
   const[showSoporte,setShowSoporte]=useState(false);
@@ -799,7 +872,7 @@ function App(){
     });
   },[]);
 
-  useEffect(()=>{if(!user||!officeData)return;loadCases();loadTeam();loadBorradores();loadPagosConfig();loadSolicitudesServicio();loadAlertasEoir();},[user,officeData]);
+  useEffect(()=>{if(!user||!officeData)return;loadCases();loadTeam();loadBorradores();loadAsilo();loadNotasCal();loadPagosConfig();loadSolicitudesServicio();loadAlertasEoir();},[user,officeData]);
 
   // Exponer datos de oficina y usuario para el generador del I-589 (Parte E)
   useEffect(()=>{ window._officeData = officeData; window._userData = userData; },[officeData, userData]);
@@ -841,26 +914,17 @@ function App(){
   const loadCases=async()=>{
     setLoading(true);
     try{
-      const{db,collection,getDocs,query,where,orderBy}=window._firebase;
+      // Se cargan TODOS los documentos y se filtran/ordenan aquí: una consulta con where+orderBy
+      // en Firestore deja fuera, sin avisar, a los clientes sin officeId o sin createdAt.
+      const{db,collection,getDocs}=window._firebase;
       const officeId=officeData?.id||userData?.officeId;
-      //  MULTI-OFFICE: filter by officeId 
-      let q;
-      if(officeId){
-        q=query(collection(db,"clientes"),where("officeId","==",officeId),orderBy("createdAt","desc"));
-      }else{
-        q=query(collection(db,"clientes"),orderBy("createdAt","desc"));
-      }
-      const snap=await getDocs(q);
-      setClientes(snap.docs.map(d=>({id:d.id,...d.data()})));
+      const snap=await getDocs(collection(db,"clientes"));
+      const lista=snap.docs.map(d=>({id:d.id,...d.data()}))
+        .filter(c=>!officeId||!c.officeId||c.officeId===officeId)
+        .sort((a,b)=>{const k=x=>x&&x.toDate?x.toDate().toISOString():String(x||"");return k(b.createdAt).localeCompare(k(a.createdAt));});
+      setClientes(lista);
     }catch(e){
-      // Fallback without orderBy if index not ready
-      try{
-        const{db,collection,getDocs,query,where}=window._firebase;
-        const officeId=officeData?.id||userData?.officeId;
-        const q=officeId?query(collection(db,"clientes"),where("officeId","==",officeId)):collection(db,"clientes");
-        const snap=await getDocs(q);
-        setClientes(snap.docs.map(d=>({id:d.id,...d.data()})));
-      }catch(e2){console.error(e2);}
+      console.error("loadCases:",e);
     }
     setLoading(false);
   };
@@ -892,6 +956,62 @@ function App(){
   setLoadingPagos(prev=>({...prev,[clienteId]:false}));
 };
 
+const normNombreDup=n=>String(n||"").normalize("NFD").replace(/[̀-ͯ]/g,"").toLowerCase().replace(/[^a-z ]/g," ").replace(/\s+/g," ").trim();
+const normAlienDup=a=>{const d=String(a||"").replace(/\D/g,"");return d.length>=8?d.replace(/^0+/,""):"";};
+const calcDuplicados=()=>{
+  const L=clientes||[];const par={};const f=x=>par[x]===x?x:(par[x]=f(par[x]));L.forEach(c=>par[c.id]=c.id);
+  const un=(a,b)=>{par[f(a)]=f(b);};
+  const porA={},porN={};
+  L.forEach(c=>{const a=normAlienDup(c.alienNum);if(a)(porA[a]=porA[a]||[]).push(c);const n=normNombreDup(c.nombre);if(n.length>=5)(porN[n]=porN[n]||[]).push(c);});
+  Object.values(porA).forEach(g=>g.slice(1).forEach(c=>un(c.id,g[0].id)));
+  // mismo nombre, salvo que tengan A# distintos (serían personas diferentes)
+  Object.values(porN).forEach(g=>{for(let i=0;i<g.length;i++)for(let j=i+1;j<g.length;j++){const a=normAlienDup(g[i].alienNum),b=normAlienDup(g[j].alienNum);if(!a||!b||a===b)un(g[i].id,g[j].id);}});
+  const grupos={};L.forEach(c=>{const r=f(c.id);(grupos[r]=grupos[r]||[]).push(c);});
+  return Object.values(grupos).filter(g=>g.length>1).map(g=>{
+    const key=g.map(c=>c.id).sort().join("|");
+    const orden=[...g].sort((a,b)=>(b.expediente?1:0)-(a.expediente?1:0)||(b.casos||[]).length-(a.casos||[]).length||String(a.createdAt||"9").localeCompare(String(b.createdAt||"9")));
+    return{key,miembros:orden};
+  }).filter(g=>!dupsIgnorados.includes(g.key));
+};
+const ignorarDuplicado=key=>{const n=[...dupsIgnorados,key];setDupsIgnorados(n);try{localStorage.setItem("dupsIgnorados",JSON.stringify(n));}catch(e){}};
+const unirDuplicados=async(grupo)=>{
+  const keepId=dupKeep[grupo.key]||grupo.miembros[0].id;
+  const keep=grupo.miembros.find(c=>c.id===keepId);const otros=grupo.miembros.filter(c=>c.id!==keepId);
+  if(!window.confirm(t(`Se unirán ${grupo.miembros.length} registros en el de ${keep.expediente||keep.nombre}. Los casos y pagos de la copia pasan al registro que conservas y la copia se borra. ¿Continuar?`,`${grupo.miembros.length} records will be merged into ${keep.expediente||keep.nombre}. Cases and payments move over and the copy is deleted. Continue?`)))return;
+  setDupUniendo(grupo.key);
+  try{
+    const{db,doc,updateDoc,deleteDoc,collection,query,where,getDocs,addDoc}=window._firebase;
+    const firma=ca=>[ca.sistema||"uscis",String(ca.tipoCaso||"").trim().toLowerCase(),String(ca.receiptNum||"").replace(/\s/g,"").toUpperCase(),ca.fechaCorte||"",ca.fechaHuellas||"",ca.foiaTracking||""].join("|");
+    let casos=[...(keep.casos||[])];let agregados=0;
+    otros.forEach(o=>(o.casos||[]).forEach(ca=>{
+      const idx=casos.findIndex(x=>firma(x)===firma(ca));
+      if(idx<0){casos.push({...ca,id:ca.id||Date.now()+Math.floor(Math.random()*1e6)});agregados++;return;}
+      // mismo caso en las dos copias: solo agrega pagos con un nombre que no exista
+      const ya=new Set((casos[idx].procesos||[]).map(p=>String(p.nombre||"").trim().toLowerCase()));
+      const extra=(ca.procesos||[]).filter(p=>!ya.has(String(p.nombre||"").trim().toLowerCase()));
+      if(extra.length)casos[idx]={...casos[idx],procesos:[...(casos[idx].procesos||[]),...extra]};
+    }));
+    const upd={casos};
+    ["nombre","paisOrigen","alienNum","telefono","email","encargada","expediente","otros"].forEach(k=>{if(!String(keep[k]||"").trim()){const v=otros.map(o=>o[k]).find(v=>String(v||"").trim());if(v)upd[k]=v;}});
+    const notas=[keep.nota,...otros.map(o=>o.nota)].map(n=>String(n||"").trim()).filter(Boolean);
+    const notaU=[...new Set(notas)].join("\n");if(notaU!==String(keep.nota||"").trim())upd.nota=notaU;
+    const fechas=[keep,...otros].map(c=>c.createdAt).filter(Boolean).sort();if(fechas[0]&&fechas[0]!==keep.createdAt)upd.createdAt=fechas[0];
+    if(!keep.officeId&&officeId)upd.officeId=officeId;
+    upd.updatedAt=new Date().toISOString();upd.updatedBy=user?.email||"";
+    await updateDoc(doc(db,"clientes",keepId),upd);
+    // pasar al registro que se conserva todo lo que apunta a la copia
+    const COLS=["historial","pagos","casos_eoir","casos_uscis","envios_tracking","solicitudesServicio","notasCalendario","estimados","alertas_eoir"];
+    for(const o of otros){
+      for(const col of COLS){try{const sn=await getDocs(query(collection(db,col),where("clienteId","==",o.id)));for(const d of sn.docs)await updateDoc(d.ref,{clienteId:keepId});}catch(e){}}
+      await deleteDoc(doc(db,"clientes",o.id));
+    }
+    try{await addDoc(collection(db,"historial"),{clienteId:keepId,officeId,accion:`🔗 Unido con ${otros.length} registro(s) duplicado(s); ${agregados} caso(s) agregado(s)`,cambios:[{icono:"🔗",texto:`Unido con registro duplicado (${otros.map(o=>o.expediente||"sin EXP").join(", ")})`}],usuario:userData?.displayName||user?.email||"",usuarioEmail:user?.email||"",fecha:new Date().toISOString()});}catch(e){}
+    const otrosIds=new Set(otros.map(o=>o.id));
+    setClientes(prev=>prev.filter(c=>!otrosIds.has(c.id)).map(c=>c.id===keepId?{...c,...upd}:c));
+    showToastFn(t("Registros unidos ✓","Records merged ✓"));
+  }catch(e){showToastFn(t("Error al unir: ","Merge error: ")+e.message,"error");}
+  setDupUniendo(null);
+};
 const descargarReciboPDF=async(pago)=>{
   const jsPDF2=(window.jspdf&&window.jspdf.jsPDF)?window.jspdf.jsPDF:window.jsPDF;
   if(!jsPDF2){showToastFn("Error cargando PDF","error");return;}
@@ -1529,6 +1649,35 @@ const loadTeam=async()=>{
     }
   };
 
+  // ── Notas del calendario ──
+  const loadNotasCal=async()=>{
+    try{
+      const{db,collection,getDocs,query,where}=window._firebase;
+      const oid=officeData?.id||userData?.officeId||"";
+      const snap=await getDocs(query(collection(db,"notasCalendario"),where("officeId","==",oid)));
+      setNotasCal(snap.docs.map(d=>({id:d.id,...d.data()})).filter(n=>!n.officeId||n.officeId===oid));
+    }catch(e){console.error("loadNotasCal:",e);}
+  };
+  const guardarNota=async()=>{
+    const n=notaEdit;if(!n)return;
+    const texto=(n.texto||"").trim();
+    if(!texto||!/^\d{4}-\d{2}-\d{2}$/.test(n.fecha||"")){showToastFn(t("Escribe la nota y la fecha","Write the note and the date"),"error");return;}
+    setNotaGuardando(true);
+    try{
+      const{db,collection,addDoc,doc,updateDoc}=window._firebase;
+      const data={fecha:n.fecha,hora:n.hora||"",texto,officeId:officeData?.id||userData?.officeId||"",actualizadoEn:new Date().toISOString(),actualizadoPor:user.email};
+      if(n.id){await updateDoc(doc(db,"notasCalendario",n.id),data);setNotasCal(prev=>prev.map(x=>x.id===n.id?{...x,...data}:x));}
+      else{const ref=await addDoc(collection(db,"notasCalendario"),{...data,creadoEn:data.actualizadoEn,creadoPor:user.email});setNotasCal(prev=>[...prev,{id:ref.id,...data}]);}
+      setNotaEdit(null);showToastFn(t("📝 Nota guardada","📝 Note saved"));
+    }catch(e){console.error(e);showToastFn(t("Error al guardar la nota","Error saving note"),"error");}
+    setNotaGuardando(false);
+  };
+  const borrarNota=async()=>{
+    const n=notaEdit;if(!n||!n.id)return;
+    if(!window.confirm(t("¿Borrar esta nota?","Delete this note?")))return;
+    try{const{db,doc,deleteDoc}=window._firebase;await deleteDoc(doc(db,"notasCalendario",n.id));setNotasCal(prev=>prev.filter(x=>x.id!==n.id));setNotaEdit(null);showToastFn(t("Nota borrada","Note deleted"));}
+    catch(e){showToastFn(t("Error al borrar","Error deleting"),"error");}
+  };
   const loadBorradores=async()=>{
     setBorradoresLoading(true);
     try{
@@ -1543,7 +1692,7 @@ const loadTeam=async()=>{
       const snap=await getDocs(q);
       const officeId2=officeData?.id||userData?.officeId;
       // Solo mostrar formularios de esta oficina (con officeId correcto)
-      const all=snap.docs.map(d=>({id:d.id,...d.data()})).filter(b=>!b.officeId||b.officeId===officeId2);
+      const all=snap.docs.map(d=>({id:d.id,...d.data()})).filter(b=>(!b.officeId||b.officeId===officeId2)&&!["ASILO","PERMISO","FOIA","DIRECCION","RENOVACION"].includes(b.tipoFormulario));
       setBorradores(all);
       setBorradoresPendientes(all.filter(b=>b.estado==="borrador"||!b.estado).length);
     }catch(e){
@@ -1551,7 +1700,7 @@ const loadTeam=async()=>{
         const{db,collection,getDocs}=window._firebase;
         const snap=await getDocs(collection(db,"borradores"));
         const officeId3=officeData?.id||userData?.officeId;
-        const all=snap.docs.map(d=>({id:d.id,...d.data()})).filter(b=>!b.officeId||b.officeId===officeId3);
+        const all=snap.docs.map(d=>({id:d.id,...d.data()})).filter(b=>(!b.officeId||b.officeId===officeId3)&&!["ASILO","PERMISO","FOIA","DIRECCION","RENOVACION"].includes(b.tipoFormulario));
         setBorradores(all);setBorradoresPendientes(all.filter(b=>b.estado==="borrador"||!b.estado).length);
       }catch(e2){}
     }
@@ -1576,6 +1725,139 @@ const loadTeam=async()=>{
       loadCases();showToastFn("✅ Cliente activado desde formulario");setShowBorradores(false);
     }catch(e){showToastFn("Error al activar","error");}
   };
+
+  // ── FORMA ASILO NEW ─────────────────────────────────────────────────────────
+  const ASILO_META=["fotos","tipoFormulario","labelFormulario","estado","fechaEnvio","fuente","officeId","clienteId","procesadoEn","procesadoPor","_secciones","notificado","notificadoEn"];
+  const oq=officeId?"?o="+encodeURIComponent(officeId):"";
+  const FORMS_LINK={
+    ASILO:{titulo:"Formulario de Asilo (I-589)",icono:"🛡️",link:"https://asilo.immigpath.com"+oq,caso:"I-589 Asilo",campo:"formAsilo",wa:"su formulario de asilo"},
+    PERMISO:{titulo:"Permiso de Trabajo (I-765)",icono:"💼",link:"https://formularios.immigpath.com/permiso"+oq,caso:"I-765 Permiso de trabajo",campo:"formPermiso",wa:"su formulario de permiso de trabajo"},
+    FOIA:{titulo:"F.O.I.A",icono:"📂",link:"https://formularios.immigpath.com/foia"+oq,sistema:"foia",caso:"FOIA - Expediente migratorio",campo:"formFoia",wa:"su formulario de FOIA"},
+    DIRECCION:{titulo:"Cambio de Dirección (AR-11)",icono:"🏠",link:"https://formularios.immigpath.com/direccion"+oq,caso:"AR-11 Cambio de dirección",campo:"formDireccion",wa:"el formulario de cambio de dirección"},
+    RENOVACION:{titulo:"Renovación de Permiso (I-765)",icono:"🔄",link:"https://formularios.immigpath.com/renovacion"+oq,caso:"I-765 Permiso de trabajo",campo:"formRenovacion",wa:"el formulario para renovar su permiso de trabajo"},
+  };
+  const formCfg=FORMS_LINK[formTipo]||FORMS_LINK.ASILO;
+  const asiloLink=formCfg.link;
+  const loadAsilo=async()=>{
+    setAsiloLoading(true);
+    try{
+      const{db,collection,getDocs,query,where}=window._firebase;
+      const snap=await getDocs(query(collection(db,"borradores"),where("tipoFormulario","in",Object.keys(FORMS_LINK)),where("officeId","==",officeId)));
+      const all=snap.docs.map(d=>({id:d.id,...d.data()})).sort((a,b)=>(b.fechaEnvio||"").localeCompare(a.fechaEnvio||""));
+      setAsiloSubs(all);
+    }catch(e){console.error("loadAsilo:",e);}
+    setAsiloLoading(false);
+  };
+  const asiloRespuestas=(b)=>{if(b.secciones)return{secciones:b.secciones,datos:b.datos||{},foto:b.foto||"",firma:b.firma||""};const r={};Object.entries(b).forEach(([k,v])=>{if(k!=="id"&&!ASILO_META.includes(k))r[k]=v;});return r;};
+  const marcarAsiloProcesado=async(b,clienteId)=>{
+    const{db,doc,updateDoc}=window._firebase;
+    const extra={estado:"procesado",clienteId,procesadoEn:new Date().toISOString(),procesadoPor:user.email};
+    await updateDoc(doc(db,"borradores",b.id),extra);
+    setAsiloSubs(prev=>prev.map(x=>x.id===b.id?{...x,...extra}:x));
+  };
+  const activarAsilo=async(b)=>{
+    try{
+      const{db,collection,addDoc}=window._firebase;
+      const officeId=officeData?.id||userData?.officeId||"";
+      const ref=await addDoc(collection(db,"clientes"),{
+        nombre:b.nombre||"",paisOrigen:b.paisOrigen||"",alienNum:b.alienNum||"",
+        telefono:b.telefono||"",email:b.email||"",encargada:"",officeId,
+        casos:[{...emptyCaso,sistema:(FORMS_LINK[b.tipoFormulario]||FORMS_LINK.ASILO).sistema||"uscis",tipoCaso:(FORMS_LINK[b.tipoFormulario]||FORMS_LINK.ASILO).caso,alienNum:b.alienNum||"",...(b.tipoFormulario==="RENOVACION"&&b.datos?.eadVence?{tieneEAD:"si",eadVence:b.datos.eadVence,eadRenovado:"no",eadReceipt:b.datos.eadUscisNum||""}:{})}],
+        [(FORMS_LINK[b.tipoFormulario]||FORMS_LINK.ASILO).campo]:{fechaEnvio:b.fechaEnvio||"",borradorId:b.id,respuestas:asiloRespuestas(b)},
+        nota:`${(FORMS_LINK[b.tipoFormulario]||FORMS_LINK.ASILO).titulo} recibido el ${b.fechaEnvio?new Date(b.fechaEnvio).toLocaleDateString("es-MX"):"—"}.`,
+        createdAt:new Date().toISOString(),createdBy:user.email,fromIntake:true
+      });
+      await marcarAsiloProcesado(b,ref.id);
+      loadCases();showToastFn("✅ Cliente creado desde el formulario");
+    }catch(e){console.error(e);showToastFn("Error al crear el cliente","error");}
+  };
+  const vincularAsilo=async(b,clienteId)=>{
+    if(!clienteId)return;
+    try{
+      const{db,doc,updateDoc}=window._firebase;
+      await updateDoc(doc(db,"clientes",clienteId),{[(FORMS_LINK[b.tipoFormulario]||FORMS_LINK.ASILO).campo]:{fechaEnvio:b.fechaEnvio||"",borradorId:b.id,respuestas:asiloRespuestas(b)},updatedAt:new Date().toISOString(),updatedBy:user.email});
+      await marcarAsiloProcesado(b,clienteId);
+      setAsiloVincular("");loadCases();showToastFn("✅ Formulario vinculado al cliente");
+    }catch(e){console.error(e);showToastFn("Error al vincular","error");}
+  };
+  const eliminarAsilo=async(b)=>{
+    if(!window.confirm(`¿Eliminar el formulario de ${b.nombre||"este cliente"}? Esta acción no se puede deshacer.`))return;
+    try{const{db,doc,deleteDoc}=window._firebase;await deleteDoc(doc(db,"borradores",b.id));setAsiloSubs(prev=>prev.filter(x=>x.id!==b.id));setAsiloAbierto(null);showToastFn("Forma eliminada");}catch(e){showToastFn("Error al eliminar","error");}
+  };
+  // ── PDF de un formulario recibido (Asilo, Permiso, FOIA) ──
+  const descargarFormPDF=(b)=>{
+    const jsPDF=(window.jspdf&&window.jspdf.jsPDF)?window.jspdf.jsPDF:window.jsPDF;
+    if(!jsPDF){showToastFn("Error cargando PDF. Recarga la página.","error");return;}
+    const cfg=FORMS_LINK[b.tipoFormulario]||FORMS_LINK.ASILO;
+    // Helvetica de jsPDF solo trae Latin-1: dejamos acentos y ñ, quitamos emojis y símbolos raros
+    const tx=v=>String(v==null?"":v).replace(/[\u2018\u2019]/g,"'").replace(/[\u201C\u201D]/g,'"').replace(/[\u2013\u2014]/g,"-").replace(/[^\x09\x0A\x0D\x20-\x7E\u00A0-\u00FF]/g,"").trim();
+    const pdf=new jsPDF({orientation:"portrait",unit:"mm",format:"letter"});
+    const W=pdf.internal.pageSize.getWidth(),H=pdf.internal.pageSize.getHeight(),M=14;
+    const oficina=tx(officeData?.name||"Mi Oficina");
+    const recibido=b.fechaEnvio?new Date(b.fechaEnvio).toLocaleString("es-US",{day:"numeric",month:"long",year:"numeric",hour:"numeric",minute:"2-digit"}):"-";
+    // Encabezado
+    pdf.setFillColor(30,58,95);pdf.rect(0,0,W,30,"F");
+    pdf.setTextColor(255,255,255);pdf.setFont("helvetica","bold");pdf.setFontSize(14);pdf.text(tx(cfg.titulo),M,12);
+    pdf.setFont("helvetica","normal");pdf.setFontSize(8.5);pdf.setTextColor(168,196,224);
+    pdf.text(oficina+"   |   Recibido: "+tx(recibido),M,19);
+    pdf.text("Generado: "+tx(new Date().toLocaleDateString("es-US",{day:"numeric",month:"long",year:"numeric"}))+"   |   "+tx(user.email),M,24.5);
+    pdf.setFillColor(44,76,116);pdf.setDrawColor(90,120,160);pdf.setLineWidth(0.2);pdf.roundedRect(W-M-28,8,28,7,1.5,1.5,"FD");
+    pdf.setTextColor(203,216,232);pdf.setFontSize(7);pdf.text("Confidencial",W-M-24.5,12.7);
+    // Datos del cliente + foto
+    let y=38;const fotoW=b.foto?32:0;
+    pdf.setDrawColor(226,232,240);pdf.setFillColor(248,250,252);pdf.roundedRect(M,y,W-2*M,b.foto?40:26,2,2,"FD");
+    pdf.setTextColor(30,58,95);pdf.setFont("helvetica","bold");pdf.setFontSize(13);pdf.text(tx(b.nombre)||"(Sin nombre)",M+5,y+9);
+    pdf.setFont("helvetica","normal");pdf.setFontSize(9);pdf.setTextColor(71,85,105);
+    const linea=[b.alienNum?"A# "+tx(b.alienNum):"A# -",b.paisOrigen?tx(b.paisOrigen):null,b.telefono?tx(b.telefono):null,b.email?tx(b.email):null].filter(Boolean);
+    pdf.text(linea.slice(0,2).join("    |    "),M+5,y+16);
+    if(linea.length>2)pdf.text(linea.slice(2).join("    |    "),M+5,y+21.5);
+    if(b.foto){try{pdf.addImage(b.foto,"JPEG",W-M-fotoW-4,y+4,fotoW,32,undefined,"FAST");}catch(e){}}
+    y+=(b.foto?40:26)+6;
+    // Secciones
+    const secciones=b.secciones||[{titulo:"Respuestas",campos:Object.entries(asiloRespuestas(b)).map(([k,v])=>({l:k,v:typeof v==="object"?JSON.stringify(v):String(v)}))}];
+    secciones.forEach(sec=>{
+      if(y>H-40){pdf.addPage();y=18;}
+      pdf.autoTable({
+        startY:y,
+        head:[[{content:tx(sec.titulo).toUpperCase(),colSpan:2}]],
+        body:(sec.campos||[]).map(c=>[tx(c.l),tx(c.v)||"-"]),
+        theme:"grid",
+        styles:{font:"helvetica",fontSize:8.5,cellPadding:[2.4,3],textColor:[30,41,59],lineColor:[226,232,240],lineWidth:0.15,valign:"top",overflow:"linebreak"},
+        headStyles:{fillColor:[30,58,95],textColor:[255,255,255],fontStyle:"bold",fontSize:9,cellPadding:[3,3]},
+        columnStyles:{0:{cellWidth:68,textColor:[100,116,139],fontStyle:"bold",fillColor:[248,250,252]},1:{cellWidth:"auto"}},
+        margin:{left:M,right:M,top:18,bottom:16},
+      });
+      y=pdf.lastAutoTable.finalY+6;
+    });
+    // Fotos adicionales (ej. tarjeta EAD)
+    (b.fotos||[]).forEach(f=>{
+      try{
+        const p=pdf.getImageProperties(f.src);const w=Math.min(W-2*M,110),h=w*p.height/p.width;
+        if(y+h+14>H-16){pdf.addPage();y=18;}
+        pdf.setFont("helvetica","bold");pdf.setFontSize(9);pdf.setTextColor(30,58,95);pdf.text(tx(f.l).toUpperCase(),M,y+4);
+        pdf.setDrawColor(226,232,240);pdf.roundedRect(M,y+7,w+4,h+4,2,2,"S");
+        pdf.addImage(f.src,"JPEG",M+2,y+9,w,h,undefined,"FAST");
+        y+=h+18;
+      }catch(e){}
+    });
+    // Firma
+    if(b.firma){
+      if(y>H-55){pdf.addPage();y=20;}
+      pdf.setFont("helvetica","bold");pdf.setFontSize(9);pdf.setTextColor(30,58,95);pdf.text("FIRMA DEL CLIENTE",M,y+4);
+      pdf.setDrawColor(226,232,240);pdf.roundedRect(M,y+7,80,32,2,2,"S");
+      try{pdf.addImage(b.firma,"PNG",M+2,y+8,76,30,undefined,"FAST");}catch(e){}
+      pdf.setFont("helvetica","normal");pdf.setFontSize(8);pdf.setTextColor(100,116,139);
+      pdf.text(tx(b.nombre)+"  -  "+tx(recibido),M,y+44);
+    }
+    // Pie de página
+    const pc=pdf.internal.getNumberOfPages();
+    for(let i=1;i<=pc;i++){pdf.setPage(i);pdf.setDrawColor(226,232,240);pdf.setLineWidth(0.3);pdf.line(M,H-10,W-M,H-10);pdf.setFont("helvetica","normal");pdf.setFontSize(7);pdf.setTextColor(148,163,184);pdf.text("CONFIDENCIAL - Solo para uso interno  |  "+oficina+"  |  "+tx(cfg.titulo)+"  |  Pag "+i+" de "+pc,M,H-5.5);}
+    const slug=(tx(b.nombre)||"cliente").normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/[^A-Za-z0-9]+/g,"-").replace(/^-|-$/g,"");
+    pdf.save(`${(b.tipoFormulario||"ASILO").toLowerCase()}-${slug}-${(b.fechaEnvio||"").slice(0,10)}.pdf`);
+    showToastFn("📄 PDF descargado");
+  };
+  const pendientesDe=tipo=>asiloSubs.filter(b=>(b.tipoFormulario||"ASILO")===tipo&&b.estado!=="procesado").length;
+  const asiloPendientes=pendientesDe("ASILO");const permisoPendientes=pendientesDe("PERMISO");const foiaPendientes=pendientesDe("FOIA");const dirPendientes=pendientesDe("DIRECCION");const renPendientes=pendientesDe("RENOVACION");
 
   const rechazarBorrador=async(id)=>{
     try{const{db,doc,deleteDoc}=window._firebase;await deleteDoc(doc(db,"borradores",id));setBorradores(prev=>prev.filter(x=>x.id!==id));setBorradoresPendientes(prev=>Math.max(0,prev-1));showToastFn("Borrador eliminado");}catch(e){showToastFn("Error","error");}
@@ -1625,14 +1907,18 @@ const loadTeam=async()=>{
       nombre:c.nombre||"",paisOrigen:c.paisOrigen||"",alienNum:clienteAlien,
       telefono:c.telefono||"",email:c.email||"",encargada:c.encargada||"",
       casos:(c.casos||[]).map(ca=>({...emptyCaso,...ca,alienNum:ca.alienNum||clienteAlien})),
-      nota:c.nota||""
+      nota:c.nota||"",otros:c.otros||""
     });
+    // Abre primero la pestaña del caso con la fecha más próxima
+    let mejor=0,minD=Infinity;
+    (c.casos||[]).forEach((ca,i)=>{[ca.sistema==="foia"?null:ca.fechaCorte,ca.fechaHuellas].forEach(f=>{const d=f?getDias(String(f).slice(0,10)):null;if(d!=null&&d>=0&&d<minD){minD=d;mejor=i;}});});
+    setCasoTab(mejor);setCasoPicker(false);
     setShowModal(true);
   };
 
-  const addCaso=()=>setFormCliente(p=>{const alien=p.alienNum||"";return{...p,casos:[...p.casos,{...emptyCaso,id:Date.now(),alienNum:alien}]};});
+  const addCaso=(sistema="uscis")=>{setCasoPicker(false);setCasoTab((formCliente.casos||[]).length);setFormCliente(p=>{const alien=p.alienNum||"";return{...p,casos:[...p.casos,{...emptyCaso,sistema,id:Date.now(),alienNum:alien}]};});};
   const updateCaso=(i,v)=>setFormCliente(p=>{const c=[...p.casos];c[i]=v;return{...p,casos:c};});
-  const deleteCaso=(i)=>setFormCliente(p=>({...p,casos:p.casos.filter((_,idx)=>idx!==i)}));
+  const deleteCaso=(i)=>{setCasoTab(x=>Math.max(0,x>=i?x-1:x));setFormCliente(p=>({...p,casos:p.casos.filter((_,idx)=>idx!==i)}));};
 
   const handleSubmit=async()=>{
     if(!formCliente.nombre)return;setSaving(true);
@@ -1748,11 +2034,12 @@ const loadTeam=async()=>{
     if(!newUserEmail||!newUserPass||!newUserName){setAddUserMsg("❌ Completa todos los campos");return;}
     setAddUserLoading(true);setAddUserMsg("");
     try{
-      const{auth,createUserWithEmailAndPassword,db,doc,setDoc}=window._firebase;
+      const{authAltaUsuarios,signOut,createUserWithEmailAndPassword,db,doc,setDoc}=window._firebase;
       const officeId=officeData?.id||userData?.officeId||"";
-      // 1. Crear en Firebase Auth
-      const cred=await createUserWithEmailAndPassword(auth,newUserEmail,newUserPass);
-      // 2. Crear documento en Firestore
+      // 1. Crear en Firebase Auth (en una sesión aparte, para que el administrador siga conectado)
+      const cred=await createUserWithEmailAndPassword(authAltaUsuarios,newUserEmail,newUserPass);
+      try{await signOut(authAltaUsuarios);}catch(e){}
+      // 2. El administrador crea el documento del usuario en Firestore
       await setDoc(doc(db,"users",cred.user.uid),{
         displayName:newUserName.trim(),
         email:newUserEmail.trim(),
@@ -1772,7 +2059,8 @@ const loadTeam=async()=>{
     setAddUserLoading(false);
   };
 
-  const filtered=clientes.filter(c=>{
+  const okEnc=c=>filtroEncargada==="todas"||(filtroEncargada==="__sin"?!claveEncargada(c.encargada):claveEncargada(c.encargada)===filtroEncargada);
+  const filtered=clientes.filter(okEnc).filter(c=>{
     if(filtroSistema==="deportado")return c.deportado===true;
     if(c.deportado)return false;
     const st=getStatusCliente(c);
@@ -2277,25 +2565,678 @@ const loadTeam=async()=>{
   };
 
   // ── SIDEBAR NAV ITEMS ──────────────────────────────────────────────────────
+  // ══ VISTAS: INICIO · CALENDARIO · EXPEDIENTES ════════════════════════════════
+  const pad2=n=>String(n).padStart(2,"0");
+  const toISO=d=>`${d.getFullYear()}-${pad2(d.getMonth()+1)}-${pad2(d.getDate())}`;
+  const nombreCorto=n=>{const w=String(n||"").trim().split(/\s+/).filter(Boolean);if(w.length<2)return w[0]||"";const ap=w.length>=4?w[2]:w[1];return w[0][0]+". "+ap;};
+  const TIPO_EV={
+    corte:{label:t("Corte","Court"),bg:"#EEF2FF",color:"#3730A3",bd:"#6366F1"},
+    bio:{label:t("Biométricos","Biometrics"),bg:"#F0F9FF",color:"#075985",bd:"#0EA5E9"},
+    ent:{label:t("Entrevista","Interview"),bg:"#F5F3FF",color:"#5B21B6",bd:"#8B5CF6"},
+    ead:{label:t("Vence EAD","EAD expires"),bg:"#F8FAFC",color:"#334155",bd:"#94A3B8"},
+    nota:{label:t("Nota","Note"),bg:"#FEF9C3",color:"#713F12",bd:"#EAB308"},
+  };
+  const EV_URG={bg:"#FEF2F2",color:"#B91C1C",bd:"#DC2626"};
+  const EV_PAS={bg:"#F8FAFC",color:"#94A3B8",bd:"#E2E8F0"};
+  const DIAS_URGENTE=3;
+  const fmtHora=h=>{const m=/^(\d{1,2}):(\d{2})/.exec(h||"");if(!m)return h||"";let H=+m[1];const ap=H>=12?"PM":"AM";H=H%12||12;return `${H}:${m[2]} ${ap}`;};
+  const eventosOficina=(()=>{
+    const ev=[];
+    clientes.forEach(c=>{
+      if(c.deportado)return;
+      (c.casos||[]).forEach((ca,i)=>{
+        const k=c.id+"-"+i;
+        if(ca.sistema==="eoir"&&ca.fechaCorte)ev.push({k:k+"c",f:ca.fechaCorte,tipo:"corte",c,ca,det:[ca.corte,ca.juez&&(t("Juez ","Judge ")+ca.juez)].filter(Boolean).join(" · ")||(ca.tipoCaso||"EOIR")});
+        if(ca.sistema==="uscis"){
+          if(ca.fechaHuellas)ev.push({k:k+"b",f:ca.fechaHuellas,tipo:"bio",c,ca,det:ca.tipoCaso||"USCIS"});
+          if(ca.fechaCorte)ev.push({k:k+"e",f:ca.fechaCorte,tipo:"ent",c,ca,det:ca.tipoCaso||"USCIS"});
+        }
+        if(ca.tieneEAD==="si"&&ca.eadVence)ev.push({k:k+"d",f:ca.eadVence,tipo:"ead",c,ca,det:ca.eadRenovado==="si"?t("Renovado","Renewed"):t("Renovación pendiente","Renewal pending")});
+      });
+    });
+    notasCal.forEach(n=>{if(n.fecha)ev.push({k:"n-"+n.id,f:n.fecha,tipo:"nota",nota:n,det:n.hora?fmtHora(n.hora):t("Nota","Note")});});
+    return ev.filter(e=>/^\d{4}-\d{2}-\d{2}/.test(e.f)).map(e=>({...e,f:e.f.slice(0,10),d:getDias(e.f.slice(0,10))})).sort((a,b)=>a.f.localeCompare(b.f)||(a.tipo==="nota"?1:0)-(b.tipo==="nota"?1:0));
+  })();
+  const esUrgente=e=>e.tipo!=="nota"&&e.d!=null&&e.d>=0&&e.d<=DIAS_URGENTE&&!(e.tipo==="ead"&&e.ca.eadRenovado==="si");
+  const urgentes=eventosOficina.filter(esUrgente);
+  const estiloEv=e=>e.tipo==="nota"?TIPO_EV.nota:e.d<0?EV_PAS:esUrgente(e)?EV_URG:TIPO_EV[e.tipo];
+  const cuandoTxt=d=>d===0?t("Hoy","Today"):d===1?t("Mañana","Tomorrow"):d<0?t(`Hace ${-d} días`,`${-d} days ago`):t(`En ${d} días`,`In ${d} days`);
+  const MESES=["enero","febrero","marzo","abril","mayo","junio","julio","agosto","septiembre","octubre","noviembre","diciembre"];
+  const MESES_C=["Ene","Feb","Mar","Abr","May","Jun","Jul","Ago","Sep","Oct","Nov","Dic"];
+  const DIAS_S=[t("Dom","Sun"),t("Lun","Mon"),t("Mar","Tue"),t("Mié","Wed"),t("Jue","Thu"),t("Vie","Fri"),t("Sáb","Sat")];
+  const abrirCliente=c=>{if(c)openEdit(c);};
+  const abrirEv=e=>{if(e.tipo==="nota")setNotaEdit({...e.nota});else abrirCliente(e.c);};
+  const tituloEv=e=>e.tipo==="nota"?(e.nota.hora?fmtHora(e.nota.hora)+" · ":"")+e.nota.texto:`${TIPO_EV[e.tipo].label} · ${nombreCorto(e.c.nombre)}`;
+
+  const ChipEv=({e,grande})=>{const st=estiloEv(e);return(
+    <div className="cal-chip" onClick={ev=>{ev.stopPropagation();abrirEv(e);}} title={e.tipo==="nota"?e.nota.texto:`${TIPO_EV[e.tipo].label} — ${e.c.nombre}${e.det?" · "+e.det:""}`}
+      style={{fontSize:grande?12:10.5,lineHeight:1.3,padding:grande?"5px 8px":"3px 6px",borderRadius:5,marginBottom:3,borderLeft:"3px solid "+st.bd,background:st.bg,color:st.color,fontWeight:esUrgente(e)?700:500,cursor:"pointer",wordBreak:"break-word"}}>
+      {e.tipo==="nota"?<>📝 {grande?tituloEv(e):(tituloEv(e).length>38?tituloEv(e).slice(0,36)+"…":tituloEv(e))}</>:<>{e.d<0&&"✓ "}{tituloEv(e)}</>}
+      {grande&&e.det&&e.tipo!=="nota"&&<div style={{fontSize:11,fontWeight:400,opacity:.85,marginTop:1}}>{e.det}</div>}
+    </div>);};
+
+  const renderCalendario=({alto})=>{
+    const ref=calRef;
+    const hoyIso=toISO(new Date());
+    const porDia={};eventosOficina.forEach(e=>{(porDia[e.f]=porDia[e.f]||[]).push(e);});
+    let dias=[];
+    if(calVista==="semana"){const s0=new Date(ref);s0.setDate(s0.getDate()-s0.getDay());for(let i=0;i<7;i++){const d=new Date(s0);d.setDate(s0.getDate()+i);dias.push(d);}}
+    else{const p=new Date(ref.getFullYear(),ref.getMonth(),1);const s0=new Date(p);s0.setDate(1-p.getDay());const fin=new Date(ref.getFullYear(),ref.getMonth()+1,0);const semanas=Math.ceil((p.getDay()+fin.getDate())/7);for(let i=0;i<semanas*7;i++){const d=new Date(s0);d.setDate(s0.getDate()+i);dias.push(d);}}
+    const mover=n=>{const d=new Date(ref);if(calVista==="semana")d.setDate(d.getDate()+7*n);else{d.setDate(1);d.setMonth(d.getMonth()+n);}setCalRef(d);};
+    const titulo=calVista==="semana"?(()=>{const a=dias[0],b=dias[6];return `${a.getDate()} ${MESES_C[a.getMonth()]} – ${b.getDate()} ${MESES_C[b.getMonth()]} ${b.getFullYear()}`;})():`${MESES[ref.getMonth()].replace(/^./,m=>m.toUpperCase())} ${ref.getFullYear()}`;
+    const btn=on=>({border:"1px solid "+(on?"#BFDBFE":"#E2E8F0"),borderRadius:8,padding:"6px 11px",fontSize:12,color:on?"#1D4ED8":"#334155",background:on?"#EFF6FF":"#fff",fontWeight:on?600:400,cursor:"pointer",fontFamily:"inherit"});
+    const maxChips=calVista==="semana"?20:3;
+    return(
+      <div style={{background:"#fff",border:"1px solid #E2E8F0",borderRadius:12}}>
+        <div style={{display:"flex",justifyContent:"space-between",alignItems:"center",padding:"14px 18px",borderBottom:"1px solid #F1F5F9",gap:10,flexWrap:"wrap"}}>
+          <div><div style={{fontSize:15,fontWeight:700,color:"#1E3A5F"}}>{t("Calendario de la oficina","Office calendar")}</div><div style={{fontSize:11.5,color:"#94A3B8",marginTop:2}}>{titulo}</div></div>
+          <div style={{display:"flex",gap:6}}>
+            <button style={{...btn(false),background:"#FEF9C3",borderColor:"#FDE68A",color:"#713F12",fontWeight:600}} onClick={()=>setNotaEdit({fecha:toISO(new Date()),hora:"",texto:""})}>📝 {t("Nota","Note")}</button>
+            <button style={btn(calVista==="mes")} onClick={()=>setCalVista("mes")}>{t("Mes","Month")}</button>
+            <button style={btn(calVista==="semana")} onClick={()=>setCalVista("semana")}>{t("Semana","Week")}</button>
+            <button style={btn(false)} onClick={()=>mover(-1)}><i className="ti ti-chevron-left"></i></button>
+            <button style={btn(false)} onClick={()=>setCalRef(new Date())}>{t("Hoy","Today")}</button>
+            <button style={btn(false)} onClick={()=>mover(1)}><i className="ti ti-chevron-right"></i></button>
+          </div>
+        </div>
+        <div style={{display:"flex",gap:14,padding:"10px 18px 0",fontSize:11,color:"#64748B",flexWrap:"wrap"}}>
+          {Object.entries(TIPO_EV).map(([k,v])=><span key={k} style={{display:"flex",alignItems:"center",gap:5}}><b style={{width:9,height:9,borderRadius:3,background:v.bd,display:"inline-block"}}></b>{v.label}</span>)}
+          <span style={{display:"flex",alignItems:"center",gap:5}}><b style={{width:9,height:9,borderRadius:3,background:"#DC2626",display:"inline-block"}}></b>{t(`Urgente (${DIAS_URGENTE} días o menos)`,`Urgent (${DIAS_URGENTE} days or less)`)}</span>
+        </div>
+        <div style={{display:"grid",gridTemplateColumns:"repeat(7,minmax(0,1fr))",padding:"10px 18px 18px"}}>
+          {DIAS_S.map(d=><div key={d} style={{fontSize:11,fontWeight:700,color:"#94A3B8",textTransform:"uppercase",padding:6,letterSpacing:".05em"}}>{d}</div>)}
+          {dias.map((d,i)=>{
+            const iso=toISO(d),otro=calVista==="mes"&&d.getMonth()!==ref.getMonth(),esHoy=iso===hoyIso;
+            const evs=porDia[iso]||[];
+            return(
+              <div key={iso} onClick={()=>!otro&&setNotaEdit({fecha:iso,hora:"",texto:""})} title={otro?"":t("Clic para agregar una nota","Click to add a note")} className="cal-dia" style={{cursor:otro?"default":"pointer",minHeight:calVista==="semana"?(alto?420:300):(alto?110:92),minWidth:0,borderTop:"1px solid #F1F5F9",borderLeft:"1px solid #F1F5F9",borderRight:i%7===6?"1px solid #F1F5F9":"none",borderBottom:i>=dias.length-7?"1px solid #F1F5F9":"none",padding:6,background:esHoy?"#F8FBFF":"transparent"}}>
+                {!otro&&<span className="cal-mas" style={{float:"right",fontSize:13,color:"#94A3B8",lineHeight:1}}>+</span>}
+                <div style={{fontSize:12,fontWeight:600,color:otro?"#CBD5E1":"#334155",marginBottom:4,...(esHoy?{background:"#2563EB",color:"#fff",borderRadius:20,width:22,height:22,display:"flex",alignItems:"center",justifyContent:"center"}:{})}}>{d.getDate()}</div>
+                {!otro&&evs.slice(0,maxChips).map(e=><ChipEv key={e.k} e={e} grande={calVista==="semana"}/>)}
+                {!otro&&evs.length>maxChips&&<div onClick={ev=>{ev.stopPropagation();setCalRef(d);setCalVista("semana");}} style={{fontSize:10.5,color:"#2563EB",fontWeight:600,cursor:"pointer",padding:"1px 4px"}}>+{evs.length-maxChips} {t("más","more")}</div>}
+              </div>);
+          })}
+        </div>
+      </div>);
+  };
+
+  const renderProximas=(dias,limite)=>{
+    const lista=eventosOficina.filter(e=>e.d>=0&&e.d<=dias).slice(0,limite);
+    return(
+      <div style={{background:"#fff",border:"1px solid #E2E8F0",borderRadius:12}}>
+        <div style={{display:"flex",justifyContent:"space-between",alignItems:"center",padding:"14px 18px",borderBottom:"1px solid #F1F5F9"}}>
+          <div style={{fontSize:15,fontWeight:700,color:"#1E3A5F"}}>{t("Próximas fechas","Upcoming dates")}</div><div style={{fontSize:11.5,color:"#94A3B8"}}>{dias} {t("días","days")}</div>
+        </div>
+        {lista.length===0&&<div style={{padding:"22px 18px",fontSize:13,color:"#94A3B8",textAlign:"center"}}>{t("No hay fechas próximas.","No upcoming dates.")}</div>}
+        {lista.map(e=>{const u=esUrgente(e);const dt=new Date(e.f+"T00:00:00");return(
+          <div key={e.k} onClick={()=>abrirEv(e)} style={{display:"flex",gap:12,alignItems:"center",padding:"11px 18px",borderBottom:"1px solid #F1F5F9",cursor:"pointer"}}>
+            <div style={{width:44,textAlign:"center",border:"1px solid "+(u?"#FECACA":"#E2E8F0"),background:u?"#FEF2F2":"#fff",borderRadius:8,padding:"4px 0",flexShrink:0}}>
+              <div style={{fontSize:9.5,color:"#64748B",textTransform:"uppercase",fontWeight:700}}>{MESES_C[dt.getMonth()]}</div>
+              <div style={{fontSize:17,fontWeight:800,color:u?"#DC2626":"#1E3A5F",lineHeight:1.1}}>{dt.getDate()}</div>
+            </div>
+            <div style={{flex:1,minWidth:0}}>
+              <div style={{fontSize:13,fontWeight:700,color:"#0F172A",overflow:"hidden",textOverflow:"ellipsis",whiteSpace:e.tipo==="nota"?"nowrap":"normal"}}>{e.tipo==="nota"?"📝 "+e.nota.texto:`${TIPO_EV[e.tipo].label} — ${e.c.nombre}`}</div>
+              <div style={{fontSize:11.5,color:"#64748B",marginTop:1,overflow:"hidden",textOverflow:"ellipsis",whiteSpace:"nowrap"}}>{e.det}</div>
+            </div>
+            <div style={{fontSize:11.5,color:u?"#DC2626":"#64748B",fontWeight:u?800:600,whiteSpace:"nowrap"}}>{cuandoTxt(e.d)}</div>
+          </div>);})}
+        <div onClick={()=>setActiveNav("calendario")} style={{padding:"10px 18px",fontSize:12,color:"#2563EB",fontWeight:600,cursor:"pointer"}}>{t("Ver calendario completo →","Open full calendar →")}</div>
+      </div>);
+  };
+
+  const renderInicio=()=>{
+    const hoy=new Date();
+    const fechaLarga=hoy.toLocaleDateString(lang==="es"?"es-US":"en-US",{weekday:"long",day:"numeric",month:"long",year:"numeric"}).replace(/^./,m=>m.toUpperCase());
+    const NOMBRES={"p_rivas@live.com":"Patricia Rivas"};
+    const dn=userData?.displayName&&!String(userData.displayName).includes("@")?userData.displayName:"";
+    const nombre=NOMBRES[(user?.email||"").toLowerCase()]||dn||(user?.email||"").split("@")[0];
+    const activos=clientes.filter(c=>!c.deportado);
+    const mesIso=toISO(hoy).slice(0,7);
+    const nuevosMes=clientes.filter(c=>(c.createdAt||"").slice(0,7)===mesIso).length;
+    const semana=eventosOficina.filter(e=>e.d>=0&&e.d<=6&&e.tipo!=="ead"&&e.tipo!=="nota");
+    const cuenta=k=>semana.filter(e=>e.tipo===k).length;
+    const detSemana=[[cuenta("corte"),t("corte","court"),t("cortes","courts")],[cuenta("bio"),t("biométrico","biometric"),t("biométricos","biometrics")],[cuenta("ent"),t("entrevista","interview"),t("entrevistas","interviews")]].filter(x=>x[0]).map(([n,s,p])=>`${n} ${n===1?s:p}`).join(" · ")||t("Sin citas","No appointments");
+    const recibidos=[
+      ...asiloSubs.map(b=>({id:b.id,nombre:b.nombre,tipo:(FORMS_LINK[b.tipoFormulario]||FORMS_LINK.ASILO).titulo,f:b.fechaEnvio,nuevo:b.estado!=="procesado",abrir:()=>{setFormTipo(b.tipoFormulario||"ASILO");setAsiloTab(b.estado==="procesado"?"procesadas":"pendientes");setAsiloAbierto(b.id);setShowAsiloNew(true);}})),
+      ...borradores.map(b=>({id:b.id,nombre:b.nombre||b.nombreCompleto||"(Sin nombre)",tipo:b.labelFormulario||b.tipoFormulario||"Formulario",f:b.fechaEnvio||b.createdAt,nuevo:b.estado==="borrador"||!b.estado,abrir:()=>{setBorradoresFiltro("");setShowBorradores(true);}})),
+    ].sort((a,b)=>(b.f||"").localeCompare(a.f||"")).slice(0,4);
+    const cuandoF=f=>{if(!f)return "";const d=new Date(f);const dd=getDias(toISO(d));return dd===0?t("Hoy","Today")+" "+d.toLocaleTimeString("es-US",{hour:"numeric",minute:"2-digit"}):dd===-1?t("Ayer","Yesterday"):`${d.getDate()} ${MESES_C[d.getMonth()].toLowerCase()}`;};
+    const kpi=(titulo,icono,valor,sub,urg,onClick)=>(
+      <div onClick={onClick} style={{background:urg?"#FFFBFB":"#fff",border:"1px solid "+(urg?"#FECACA":"#E2E8F0"),borderRadius:12,padding:"14px 16px",cursor:onClick?"pointer":"default"}}>
+        <div style={{fontSize:12,color:"#64748B",fontWeight:600,display:"flex",justifyContent:"space-between"}}>{titulo}<i className={"ti "+icono} style={{fontSize:16,color:urg?"#EF4444":"#94A3B8"}}></i></div>
+        <div style={{fontSize:28,fontWeight:800,marginTop:6,color:urg?"#DC2626":"#1E3A5F"}}>{valor}</div>
+        <div style={{fontSize:11.5,color:urg?"#DC2626":"#94A3B8",fontWeight:urg?600:400,marginTop:2}}>{sub}</div>
+      </div>);
+    const buscar=()=>{const q=inicioBusq.trim();if(!q)return;setBúsqueda(q);setBusquedaActiva(q);setActiveNav("monitor");setInicioBusq("");};
+    return(
+      <div className="ip-view" style={{padding:"26px 30px 34px"}}>
+        <div style={{display:"flex",justifyContent:"space-between",alignItems:"flex-start",gap:16,flexWrap:"wrap",marginBottom:20}}>
+          <div><div style={{fontSize:25,fontWeight:800,color:"#0F172A",letterSpacing:"-0.01em"}}>{t("Bienvenida","Welcome")}, {nombre}</div><div style={{fontSize:13.5,color:"#64748B",marginTop:4}}>{fechaLarga}</div></div>
+          <div style={{display:"flex",alignItems:"center",gap:8,border:"1px solid #E2E8F0",background:"#fff",borderRadius:10,padding:"0 6px 0 14px",width:340,maxWidth:"100%"}}>
+            <i className="ti ti-search" style={{color:"#94A3B8"}}></i>
+            <input value={inicioBusq} onChange={e=>setInicioBusq(e.target.value)} onKeyDown={e=>{if(e.key==="Enter")buscar();}} placeholder={t("Buscar cliente, número A, recibo...","Search client, A#, receipt...")} style={{flex:1,border:"none",outline:"none",fontSize:13,padding:"10px 0",background:"transparent",fontFamily:"inherit"}}/>
+          </div>
+        </div>
+        <div style={{display:"grid",gridTemplateColumns:"repeat(auto-fit,minmax(200px,1fr))",gap:14,marginBottom:18}}>
+          {kpi(t("Clientes activos","Active clients"),"ti-users",activos.length,nuevosMes?`${nuevosMes} ${t(nuevosMes===1?"nuevo este mes":"nuevos este mes","new this month")}`:t("Sin nuevos este mes","None new this month"),false,()=>setActiveNav("monitor"))}
+          {kpi(t("Citas esta semana","Appointments this week"),"ti-calendar-event",semana.length,detSemana,false,()=>{setCalVista("semana");setCalRef(new Date());setActiveNav("calendario");})}
+          {kpi(t("Formularios nuevos","New forms"),"ti-file-text",formsNuevos,formsNuevos?t("Por revisar","To review"):t("Todo al día","All caught up"),false,()=>setFormsOpen(true))}
+          {kpi(t("Urgente","Urgent"),"ti-alert-triangle",urgentes.length,urgentes.length?t(`Fechas en los próximos ${DIAS_URGENTE} días`,`Dates in the next ${DIAS_URGENTE} days`):t("Nada urgente","Nothing urgent"),urgentes.length>0,()=>{setCalVista("semana");setCalRef(new Date());setActiveNav("calendario");})}
+        </div>
+        <div className="ip-2col" style={{display:"grid",gridTemplateColumns:"minmax(0,1fr) 340px",gap:16,alignItems:"start"}}>
+          {renderCalendario({})}
+          <div style={{display:"flex",flexDirection:"column",gap:16}}>
+            {renderProximas(14,6)}
+            <div style={{background:"#fff",border:"1px solid #E2E8F0",borderRadius:12}}>
+              <div style={{padding:"14px 18px",borderBottom:"1px solid #F1F5F9",fontSize:15,fontWeight:700,color:"#1E3A5F"}}>{t("Formularios recibidos","Received forms")}</div>
+              {recibidos.length===0&&<div style={{padding:"22px 18px",fontSize:13,color:"#94A3B8",textAlign:"center"}}>{t("Todavía no hay formularios.","No forms yet.")}</div>}
+              {recibidos.map(r=>(
+                <div key={r.id} onClick={r.abrir} style={{display:"flex",gap:12,alignItems:"center",padding:"11px 18px",borderBottom:"1px solid #F1F5F9",cursor:"pointer"}}>
+                  <div style={{flex:1,minWidth:0}}><div style={{fontSize:13,fontWeight:700,color:"#0F172A"}}>{r.nombre||"(Sin nombre)"}</div><div style={{fontSize:11.5,color:"#64748B",marginTop:1}}>{r.tipo} · {cuandoF(r.f)}</div></div>
+                  <span style={{fontSize:10.5,padding:"2px 8px",borderRadius:20,fontWeight:700,background:r.nuevo?"#EFF6FF":"#F1F5F9",color:r.nuevo?"#1D4ED8":"#64748B"}}>{r.nuevo?t("Nuevo","New"):t("Procesado","Processed")}</span>
+                </div>))}
+              <div onClick={()=>setFormsOpen(true)} style={{padding:"10px 18px",fontSize:12,color:"#2563EB",fontWeight:600,cursor:"pointer"}}>{t("Ver formularios en el menú →","See forms in the menu →")}</div>
+            </div>
+            {isAdmin&&<div onClick={()=>setShowDashboard(true)} style={{fontSize:12,color:"#64748B",textAlign:"center",cursor:"pointer",padding:4}}><i className="ti ti-chart-bar"></i> {t("Ver estadísticas completas","See full statistics")}</div>}
+          </div>
+        </div>
+      </div>);
+  };
+
+  const renderCalendarioPagina=()=>(
+    <div className="ip-view" style={{padding:"26px 30px 34px"}}>
+      <div style={{marginBottom:18}}><div style={{fontSize:25,fontWeight:800,color:"#0F172A"}}>{t("Calendario","Calendar")}</div><div style={{fontSize:13.5,color:"#64748B",marginTop:4}}>{t("Audiencias, biométricos, entrevistas y vencimientos de EAD de todos tus clientes.","Hearings, biometrics, interviews and EAD expirations for all clients.")}</div></div>
+      <div className="ip-2col" style={{display:"grid",gridTemplateColumns:"minmax(0,1fr) 340px",gap:16,alignItems:"start"}}>
+        {renderCalendario({alto:true})}
+        {renderProximas(30,12)}
+      </div>
+    </div>);
+
+  const renderExpedientes=()=>{
+    const SIS={uscis:{l:"USCIS",bg:"#DBEAFE",c:"#1D4ED8"},eoir:{l:"EOIR",bg:"#EDE9FE",c:"#6D28D9"},foia:{l:"FOIA",bg:"#CFFAFE",c:"#0E7490"}};
+    const filasTodas=clientes.flatMap(c=>(c.casos||[]).map((ca,i)=>{
+      const fechas=[ca.sistema==="foia"?null:ca.fechaCorte,ca.fechaHuellas].filter(f=>f&&/^\d{4}-\d{2}-\d{2}/.test(f)).map(f=>f.slice(0,10)).sort();
+      const fut=fechas.filter(f=>getDias(f)>=0);
+      const prox=fut[0]||fechas[fechas.length-1]||"";
+      return{k:c.id+"-"+i,c,ca,sis:ca.sistema||"uscis",exp:c.expediente||"",tipo:ca.tipoCaso||"—",num:ca.receiptNum||ca.foiaTracking||"",prox,dias:prox?getDias(prox):null,estatus:ca.estatusCaso||ca.foiaEstado||"",enc:c.encargada||""};
+    }));
+    const cnt=k=>k==="todos"?filasTodas.length:filasTodas.filter(f=>f.sis===k).length;
+    const q=expBusq.trim().toLowerCase();
+    const filas=filasTodas.filter(f=>(expFiltro==="todos"||f.sis===expFiltro)&&(!q||`${f.c.nombre} ${f.exp} ${f.tipo} ${f.num} ${f.c.alienNum||""} ${f.enc} ${f.estatus}`.toLowerCase().includes(q)))
+      .sort((a,b)=>{
+        const numExp=x=>{const m=/(\d+)/.exec(x.exp||"");return m?parseInt(m[1],10):Infinity;};
+        const porNombre=(a.c.nombre||"").localeCompare(b.c.nombre||"");
+        if(expOrden==="exp_asc"||expOrden==="exp_desc"){const na=numExp(a),nb=numExp(b);if(na!==nb){if(na===Infinity)return 1;if(nb===Infinity)return -1;return expOrden==="exp_asc"?na-nb:nb-na;}return (a.sis||"").localeCompare(b.sis||"")||porNombre;}
+        if(expOrden==="cliente")return porNombre||numExp(a)-numExp(b);
+        const fa=a.dias!=null&&a.dias>=0,fb=b.dias!=null&&b.dias>=0;if(fa&&fb)return a.dias-b.dias;if(fa)return -1;if(fb)return 1;return porNombre;
+      });
+    const fmt=f=>{const m=/^(\d{4})-(\d{2})-(\d{2})/.exec(f||"");return m?`${m[2]}/${m[3]}/${m[1]}`:"—";};
+    const th={padding:"11px 14px",fontSize:11.5,fontWeight:700,color:"#fff",textAlign:"left",whiteSpace:"nowrap"};
+    const td={padding:"11px 14px",fontSize:13,color:"#1E293B",borderBottom:"1px solid #E2E8F0",verticalAlign:"middle"};
+    return(
+      <div className="ip-view" style={{padding:"26px 30px 34px"}}>
+        <div style={{marginBottom:18}}><div style={{fontSize:25,fontWeight:800,color:"#0F172A"}}>{t("Expedientes","Case files")}</div><div style={{fontSize:13.5,color:"#64748B",marginTop:4}}>{t("Todos los casos migratorios, uno por fila.","All immigration cases, one per row.")}</div></div>
+        <div style={{display:"flex",gap:10,flexWrap:"wrap",alignItems:"center",marginBottom:14}}>
+          {[["todos",t("Todos","All")],["uscis","USCIS"],["eoir","EOIR"],["foia","FOIA"]].map(([k,l])=>(
+            <button key={k} onClick={()=>setExpFiltro(k)} style={{padding:"8px 14px",borderRadius:8,border:expFiltro===k?"1px solid #BFDBFE":"1px solid #E2E8F0",background:expFiltro===k?"#EFF6FF":"#fff",color:expFiltro===k?"#1D4ED8":"#475569",fontWeight:expFiltro===k?700:500,fontSize:13,cursor:"pointer",fontFamily:"inherit"}}>{l} <span style={{color:"#94A3B8",fontWeight:600}}>{cnt(k)}</span></button>
+          ))}
+          <div style={{flex:"1 1 260px",display:"flex",alignItems:"center",gap:8,border:"1px solid #E2E8F0",background:"#fff",borderRadius:8,padding:"0 12px"}}>
+            <i className="ti ti-search" style={{color:"#94A3B8"}}></i>
+            <input value={expBusq} onChange={e=>setExpBusq(e.target.value)} placeholder={t("Buscar por cliente, tipo de caso, recibo, número A...","Search by client, case type, receipt, A#...")} style={{flex:1,border:"none",outline:"none",fontSize:13,padding:"9px 0",fontFamily:"inherit"}}/>
+          </div>
+          <div className="ip-shrink" style={{display:"flex",alignItems:"center",gap:8,border:"1px solid #E2E8F0",background:"#fff",borderRadius:8,padding:"0 4px 0 12px"}}>
+            <i className="ti ti-arrows-sort" style={{color:"#94A3B8"}}></i>
+            <span style={{fontSize:12,color:"#64748B",whiteSpace:"nowrap"}}>{t("Ordenar por","Sort by")}</span>
+            <select value={expOrden} onChange={e=>setExpOrden(e.target.value)} style={{border:"none",outline:"none",fontSize:13,padding:"9px 6px",background:"transparent",fontFamily:"inherit",color:"#1E293B",fontWeight:600,cursor:"pointer"}}>
+              <option value="fecha">{t("Próxima fecha","Next date")}</option>
+              <option value="exp_asc">{t("N.º de expediente (1, 2, 3…)","File # (1, 2, 3…)")}</option>
+              <option value="exp_desc">{t("N.º de expediente (mayor a menor)","File # (high to low)")}</option>
+              <option value="cliente">{t("Cliente (A–Z)","Client (A–Z)")}</option>
+            </select>
+          </div>
+        </div>
+        <div style={{background:"#fff",border:"1px solid #E2E8F0",borderRadius:12,overflow:"hidden"}}>
+          <div style={{overflowX:"auto"}}>
+          <table style={{width:"100%",borderCollapse:"collapse"}}>
+            <thead><tr style={{background:"#1E3A5F"}}><th onClick={()=>setExpOrden(expOrden==="exp_asc"?"exp_desc":"exp_asc")} title={t("Ordenar por número de expediente","Sort by file number")} style={{...th,cursor:"pointer",userSelect:"none"}}>{t("Expediente","File")} {expOrden==="exp_asc"?"▲":expOrden==="exp_desc"?"▼":<span style={{opacity:.45}}>⇅</span>}</th>{[t("Cliente","Client"),t("Sistema","System"),t("Tipo de caso","Case type"),t("Recibo / Tracking","Receipt / Tracking"),t("Próxima fecha","Next date"),t("Estatus","Status"),t("Encargada","Assigned")].map(h=><th key={h} style={th}>{h}</th>)}</tr></thead>
+            <tbody>
+              {filas.length===0&&<tr><td colSpan={8} style={{...td,textAlign:"center",color:"#94A3B8",padding:30}}>{t("No hay expedientes que coincidan.","No matching case files.")}</td></tr>}
+              {filas.slice(0,400).map((f,i)=>{const s=SIS[f.sis]||SIS.uscis;const u=f.dias!=null&&f.dias>=0&&f.dias<=DIAS_URGENTE;return(
+                <tr key={f.k} onClick={()=>abrirCliente(f.c)} style={{background:i%2?"#F8FAFC":"#fff",cursor:"pointer"}}>
+                  <td style={{...td,color:"#2563EB",fontWeight:600,whiteSpace:"nowrap"}}>{f.exp||"—"}</td>
+                  <td style={{...td,fontWeight:700,color:"#1E3A5F"}}>{f.c.nombre}</td>
+                  <td style={td}><span style={{background:s.bg,color:s.c,borderRadius:6,padding:"3px 9px",fontSize:11.5,fontWeight:700}}>{s.l}</span></td>
+                  <td style={td}>{f.tipo}</td>
+                  <td style={{...td,whiteSpace:"nowrap",fontFamily:"ui-monospace,Consolas,monospace",fontSize:12.5}}>{f.num||"—"}</td>
+                  <td style={{...td,whiteSpace:"nowrap"}}>
+                    <div style={{fontWeight:u?800:500,color:u?"#DC2626":f.dias!=null&&f.dias<0?"#94A3B8":"#1E293B"}}>{fmt(f.prox)}</div>
+                    {f.dias!=null&&<div style={{fontSize:11,color:u?"#DC2626":"#94A3B8",fontWeight:u?700:400}}>{cuandoTxt(f.dias)}</div>}
+                  </td>
+                  <td style={{...td,fontSize:12.5,color:"#475569"}}>{f.estatus||"—"}</td>
+                  <td style={{...td,fontSize:12.5,color:"#475569",whiteSpace:"nowrap"}}>{f.enc||"—"}</td>
+                </tr>);})}
+            </tbody>
+          </table>
+          </div>
+          <div style={{padding:"10px 16px",fontSize:12,color:"#94A3B8",borderTop:"1px solid #E2E8F0"}}>{filas.length} {t("expedientes","case files")} · {new Set(filasTodas.map(f=>f.c.id)).size} {t("clientes con casos","clients with cases")}{clientes.filter(c=>!(c.casos||[]).length).length?` · ${clientes.filter(c=>!(c.casos||[]).length).length} ${t("clientes sin casos (no salen aquí)","clients without cases (not shown here)")}`:""}{filas.length>400?t(" · mostrando los primeros 400"," · showing first 400"):""} · {t("Haz clic en una fila para abrir el cliente.","Click a row to open the client.")}</div>
+        </div>
+      </div>);
+  };
+
+  // ══ CALCULADORA DE ESTIMADOS ═════════════════════════════════════════════════
+  // Tarifas de USCIS por defecto (Formulario G-1055, verificadas nov. 2026). Se pueden cambiar en "Tarifas y honorarios".
+  // p = en papel · l = en línea
+  const EST_CATALOGO={
+    i130:{f:"I-130 + I-130A",d:"Petición de familiar extranjero",p:675,l:625},
+    i485:{f:"I-485",d:"Ajuste de estatus (14 años o más)",p:1440,l:1440},
+    i485m:{f:"I-485",d:"Ajuste de estatus (menor de 14, con un padre)",p:950,l:950},
+    i864:{f:"I-864",d:"Declaración de patrocinio económico",p:0,l:0},
+    i765a:{f:"I-765",d:"Permiso de trabajo (presentado con I-485)",p:260,l:260},
+    i765:{f:"I-765",d:"Permiso de trabajo",p:520,l:470},
+    i765c8i:{f:"I-765 (c)(8)",d:"Permiso inicial con asilo pendiente (tarifa H.R. 1)",p:570,l:570},
+    i765c8r:{f:"I-765 (c)(8)",d:"Renovación con asilo pendiente (tarifa regular)",p:520,l:470},
+    hr1c8r:{f:"Tarifa H.R. 1",d:"Renovación de permiso con asilo pendiente",p:275,l:275},
+    hr1ini:{f:"Tarifa H.R. 1",d:"Permiso inicial por parole o TPS",p:570,l:570},
+    hr1ren:{f:"Tarifa H.R. 1",d:"Renovación de permiso por parole o TPS",p:280,l:280},
+    i131:{f:"I-131",d:"Permiso de viaje (advance parole)",p:630,l:580},
+    i131r:{f:"I-131",d:"Documento de viaje de refugiado / asilado (16+)",p:165,l:165},
+    i589:{f:"I-589",d:"Solicitud de asilo (tarifa H.R. 1)",p:100,l:100},
+    anual:{f:"Cuota anual de asilo",d:"Se paga cada año mientras el asilo siga pendiente; USCIS envía el aviso",p:105,l:105},
+    i821:{f:"I-821",d:"TPS: registro inicial (tarifa H.R. 1)",p:520,l:520},
+    bio:{f:"Biometría",d:"Huellas (TPS)",p:30,l:30},
+    i821d:{f:"I-821D",d:"DACA: renovación",p:605,l:555},
+    n400:{f:"N-400",d:"Solicitud de ciudadanía",p:760,l:710},
+    n400r:{f:"N-400",d:"Ciudadanía con tarifa reducida (ingresos bajos)",p:380,l:380},
+    i90:{f:"I-90",d:"Renovación o reemplazo de green card",p:465,l:415},
+    i751:{f:"I-751",d:"Quitar condiciones de la residencia",p:750,l:700},
+    i129f:{f:"I-129F",d:"Petición de prometido(a) K-1",p:675,l:675},
+    i601a:{f:"I-601A",d:"Perdón provisional por presencia ilegal",p:795,l:795},
+    i601:{f:"I-601",d:"Perdón de causales de inadmisibilidad",p:1050,l:1050},
+    i212:{f:"I-212",d:"Permiso para volver a solicitar admisión",p:1175,l:1175},
+    i539:{f:"I-539",d:"Extensión o cambio de estatus",p:470,l:420},
+    i912:{f:"I-912",d:"Solicitud de exención de tarifa",p:0,l:0},
+    ar11:{f:"AR-11",d:"Cambio de dirección ante USCIS",p:0,l:0},
+    eoir33:{f:"EOIR-33",d:"Cambio de dirección ante la corte",p:0,l:0},
+    foia:{f:"FOIA",d:"Solicitud de copia del expediente",p:0,l:0},
+  };
+  // [id del formulario, opcional?]
+  const EST_PROCESOS=[
+    {id:"familiar",n:"Petición familiar (I-130)",forms:[["i130"]]},
+    {id:"familiar_ajuste",n:"Petición familiar + Ajuste de estatus",forms:[["i130"],["i485"],["i864"],["i765a",1],["i131",1]]},
+    {id:"ajuste",n:"Ajuste de estatus (I-485)",forms:[["i485"],["i864"],["i765a",1],["i131",1]]},
+    {id:"asilo",n:"Asilo (I-589)",forms:[["i589"],["anual",1]]},
+    {id:"permiso_asilo",n:"Permiso de trabajo inicial: asilo pendiente (c)(8)",forms:[["i765c8i"]]},
+    {id:"renov_asilo",n:"Renovación de permiso: asilo pendiente (c)(8)",forms:[["i765c8r"],["hr1c8r"]]},
+    {id:"permiso",n:"Permiso de trabajo (otras categorías)",forms:[["i765"]]},
+    {id:"permiso_parole",n:"Permiso de trabajo inicial: parole o TPS",forms:[["i765"],["hr1ini"]]},
+    {id:"renov_parole",n:"Renovación de permiso: parole o TPS",forms:[["i765"],["hr1ren"]]},
+    {id:"tps",n:"TPS: registro inicial",forms:[["i821"],["bio"],["i765",1],["hr1ini",1]]},
+    {id:"tps_re",n:"TPS: re-registro",forms:[["bio"],["i765",1],["hr1ren",1]]},
+    {id:"daca",n:"DACA: renovación",forms:[["i821d"],["i765"]]},
+    {id:"viaje",n:"Permiso de viaje (I-131)",forms:[["i131"]]},
+    {id:"viaje_ref",n:"Documento de viaje de refugiado / asilado",forms:[["i131r"]]},
+    {id:"ciudadania",n:"Ciudadanía (N-400)",forms:[["n400"]]},
+    {id:"i90",n:"Renovación de green card (I-90)",forms:[["i90"]]},
+    {id:"i751",n:"Quitar condiciones (I-751)",forms:[["i751"]]},
+    {id:"k1",n:"Prometido(a) K-1 (I-129F)",forms:[["i129f"]]},
+    {id:"i601a",n:"Perdón provisional (I-601A)",forms:[["i601a"]]},
+    {id:"i601",n:"Perdón de inadmisibilidad (I-601)",forms:[["i601"]]},
+    {id:"i212",n:"Permiso para volver a solicitar admisión (I-212)",forms:[["i212"]]},
+    {id:"i539",n:"Extensión o cambio de estatus (I-539)",forms:[["i539"]]},
+    {id:"foia",n:"FOIA",forms:[["foia"]]},
+    {id:"direccion",n:"Cambio de dirección (AR-11 / EOIR-33)",forms:[["ar11"],["eoir33",1]]},
+    {id:"otro",n:"Otro (lo armo yo)",forms:[]},
+  ];
+  const estTarifa=(id,modo)=>{const o=(estCfg.tarifas||{})[id];const base=EST_CATALOGO[id]||{};const v=o&&o[modo==="linea"?"l":"p"];return v!=null&&v!==""?Number(v):(modo==="linea"?base.l:base.p)||0;};
+  const estNuevoId=()=>Math.random().toString(36).slice(2,9);
+  const estArmar=(procId,modo,prev)=>{
+    const pr=EST_PROCESOS.find(p=>p.id===procId)||EST_PROCESOS[0];
+    const hon=Number((estCfg.honorarios||{})[pr.id]||0);
+    return{
+      ...(prev||{}),proceso:pr.id,modo,
+      items:pr.forms.map(([fid,opt])=>({id:estNuevoId(),fid,f:EST_CATALOGO[fid].f,d:EST_CATALOGO[fid].d,monto:estTarifa(fid,modo),on:!opt,opt:!!opt})),
+      servicios:prev&&prev.servicios&&prev.proceso===pr.id?prev.servicios:[
+        {id:estNuevoId(),c:"Honorarios de preparación",d:"Llenado y armado del paquete",monto:hon,on:true},
+        {id:estNuevoId(),c:"Traducciones",d:"",monto:0,on:false},
+        {id:estNuevoId(),c:"Envío (FedEx / USPS)",d:"Con rastreo",monto:0,on:false},
+      ],
+    };
+  };
+  const estVacio=()=>({...estArmar("familiar_ajuste","papel"),clienteId:"",nombreLibre:"",validoDias:30,descuento:0,pagos:1,id:null,numero:null,fecha:new Date().toISOString()});
+  const E=est||estVacio();
+  const setE=fn=>setEst(prev=>{const base=prev||estVacio();return typeof fn==="function"?fn(base):{...base,...fn};});
+  const money=v=>"$"+(Number(v)||0).toLocaleString("en-US",{minimumFractionDigits:2,maximumFractionDigits:2});
+  const totUscis=(E.items||[]).filter(i=>i.on).reduce((a,i)=>a+(Number(i.monto)||0),0);
+  const totServ=(E.servicios||[]).filter(i=>i.on).reduce((a,i)=>a+(Number(i.monto)||0),0);
+  const totalEst=Math.max(0,totUscis+totServ-(Number(E.descuento)||0));
+  const clienteEst=clientes.find(c=>c.id===E.clienteId);
+  const nombreEst=clienteEst?clienteEst.nombre:(E.nombreLibre||"");
+  const procEst=EST_PROCESOS.find(p=>p.id===E.proceso)||EST_PROCESOS[0];
+  const fechaEst=new Date(E.fecha||Date.now());
+  const venceEst=new Date(fechaEst.getTime()+(Number(E.validoDias)||30)*86400000);
+  const fmtFechaUS=d=>`${pad2(d.getMonth()+1)}/${pad2(d.getDate())}/${d.getFullYear()}`;
+  const sigNumero=()=>{const max=estimadosList.reduce((m,x)=>Math.max(m,parseInt(String(x.numero||"").replace(/\D/g,""),10)||0),0);return "EST-"+String(max+1).padStart(4,"0");};
+  const numeroEst=E.numero||sigNumero();
+  const ofi={nombre:(estCfg.oficina||{}).nombre||officeData?.name||"Mi Oficina",dir:(estCfg.oficina||{}).direccion||"",tel:(estCfg.oficina||{}).telefono||"",email:(estCfg.oficina||{}).email||user?.email||""};
+
+  const loadEstimados=async()=>{
+    try{
+      const{db,collection,getDocs,doc,getDoc,query,where}=window._firebase;
+      const oid=officeData?.id||userData?.officeId||"personal";
+      const c=await getDoc(doc(db,"config","estimados_"+oid));
+      if(c.exists&&c.exists())setEstCfg(c.data()||{});
+      const snap=await getDocs(query(collection(db,"estimados"),where("officeId","==",oid)));
+      setEstimadosList(snap.docs.map(d=>({id:d.id,...d.data()})).filter(x=>!x.officeId||x.officeId===oid).sort((a,b)=>String(b.fecha||"").localeCompare(String(a.fecha||""))));
+    }catch(e){console.error("loadEstimados:",e);}
+  };
+  const guardarEstCfg=async(cfg)=>{
+    try{const{db,doc,setDoc}=window._firebase;const oid=officeData?.id||userData?.officeId||"personal";await setDoc(doc(db,"config","estimados_"+oid),{...cfg,actualizadoEn:new Date().toISOString(),actualizadoPor:user.email});setEstCfg(cfg);setEstCfgEdit(null);showToastFn(t("✅ Tarifas y honorarios guardados","✅ Fees saved"));}
+    catch(e){console.error(e);showToastFn(t("Error al guardar","Error saving"),"error");}
+  };
+  const guardarEstimado=async()=>{
+    if(!nombreEst.trim()){showToastFn(t("Escoge un cliente o escribe un nombre","Choose a client or type a name"),"error");return null;}
+    try{
+      const{db,collection,addDoc,doc,updateDoc}=window._firebase;
+      const oid=officeData?.id||userData?.officeId||"personal";
+      const data={numero:numeroEst,fecha:E.fecha,clienteId:E.clienteId||"",nombre:nombreEst,proceso:E.proceso,procesoNombre:procEst.n,modo:E.modo,validoDias:Number(E.validoDias)||30,
+        items:E.items,servicios:E.servicios,descuento:Number(E.descuento)||0,pagos:Number(E.pagos)||1,totalUscis:totUscis,totalServicios:totServ,total:totalEst,officeId:oid,actualizadoEn:new Date().toISOString(),actualizadoPor:user.email};
+      if(E.id){await updateDoc(doc(db,"estimados",E.id),data);setEstimadosList(p=>p.map(x=>x.id===E.id?{...x,...data}:x));}
+      else{const r=await addDoc(collection(db,"estimados"),{...data,creadoEn:data.actualizadoEn,creadoPor:user.email});setEstimadosList(p=>[{id:r.id,...data},...p]);setE(x=>({...x,id:r.id,numero:numeroEst}));}
+      setE(x=>({...x,numero:numeroEst}));
+      showToastFn(t(`✅ Estimado ${numeroEst} guardado`,`✅ Estimate ${numeroEst} saved`));
+      return numeroEst;
+    }catch(e){console.error(e);showToastFn(t("Error al guardar el estimado","Error saving estimate"),"error");return null;}
+  };
+
+  const descargarEstimadoPDF=()=>{
+    if(!nombreEst.trim()){showToastFn(t("Escoge un cliente o escribe un nombre","Choose a client or type a name"),"error");return;}
+    const jsPDF=(window.jspdf&&window.jspdf.jsPDF)?window.jspdf.jsPDF:window.jsPDF;
+    if(!jsPDF){showToastFn("Error cargando PDF. Recarga la página.","error");return;}
+    const tx=v=>String(v==null?"":v).replace(/[‘’]/g,"'").replace(/[“”]/g,'"').replace(/[–—−]/g,"-").replace(/[^\x09\x0A\x0D\x20-\x7E -ÿ]/g,"").trim();
+    const pdf=new jsPDF({orientation:"portrait",unit:"mm",format:"letter"});
+    const W=pdf.internal.pageSize.getWidth(),H=pdf.internal.pageSize.getHeight(),M=16;
+    pdf.setFillColor(30,58,95);pdf.rect(0,0,W,38,"F");
+    pdf.setTextColor(255,255,255);pdf.setFont("helvetica","bold");pdf.setFontSize(15);pdf.text(tx(ofi.nombre),M,15);
+    pdf.setFont("helvetica","normal");pdf.setFontSize(8.5);pdf.setTextColor(168,196,224);
+    let yy=21;[ofi.dir,[ofi.tel,ofi.email].filter(Boolean).join("  ·  ")].filter(Boolean).forEach(l=>{pdf.text(tx(l),M,yy);yy+=4.5;});
+    pdf.setTextColor(255,255,255);pdf.setFont("helvetica","bold");pdf.setFontSize(20);pdf.text("ESTIMADO",W-M,15,{align:"right",charSpace:1.2});
+    pdf.setFont("helvetica","normal");pdf.setFontSize(8.5);pdf.setTextColor(168,196,224);
+    pdf.text("N.º "+numeroEst,W-M,21,{align:"right"});pdf.text("Fecha: "+fmtFechaUS(fechaEst)+"   ·   Válido hasta: "+fmtFechaUS(venceEst),W-M,25.5,{align:"right"});
+    pdf.setFillColor(44,76,116);pdf.setDrawColor(120,150,190);pdf.setLineWidth(0.2);pdf.roundedRect(W-M-38,28.5,38,6.5,1.5,1.5,"FD");
+    pdf.setTextColor(226,232,240);pdf.setFont("helvetica","bold");pdf.setFontSize(7.5);pdf.text("NO ES UNA FACTURA",W-M-19,32.8,{align:"center"});
+    let y=48;const col=(W-2*M)/3;
+    [["PREPARADO PARA",nombreEst],["PROCESO",procEst.n],["PRESENTACIÓN",E.modo==="linea"?"En línea":"En papel"]].forEach(([l,v],i)=>{
+      pdf.setFont("helvetica","bold");pdf.setFontSize(7.5);pdf.setTextColor(148,163,184);pdf.text(l,M+i*col,y);
+      pdf.setFontSize(10);pdf.setTextColor(15,23,42);pdf.text(pdf.splitTextToSize(tx(v),col-4),M+i*col,y+5.5);
+    });
+    y+=16;pdf.setDrawColor(226,232,240);pdf.line(M,y,W-M,y);y+=7;
+    const tabla=(titulo,cab,filas)=>{
+      pdf.setFont("helvetica","bold");pdf.setFontSize(8.5);pdf.setTextColor(30,58,95);pdf.text(titulo,M,y);
+      pdf.autoTable({startY:y+2.5,head:[cab],body:filas,theme:"plain",margin:{left:M,right:M},
+        styles:{font:"helvetica",fontSize:9,cellPadding:[2.6,3],textColor:[30,41,59],lineColor:[241,245,249],lineWidth:{bottom:0.3}},
+        headStyles:{fillColor:[241,245,249],textColor:[71,85,105],fontStyle:"bold",fontSize:7.5},
+        columnStyles:{0:{fontStyle:"bold",cellWidth:46},2:{halign:"right",cellWidth:32}}});
+      y=pdf.lastAutoTable.finalY+8;
+    };
+    const its=(E.items||[]).filter(i=>i.on);
+    if(its.length)tabla("TARIFAS DE USCIS (SE PAGAN A USCIS)",["FORMULARIO","DESCRIPCIÓN","TARIFA"],its.map(i=>[tx(i.f),tx(i.d),money(i.monto)]));
+    const sv=(E.servicios||[]).filter(i=>i.on);
+    if(sv.length)tabla("SERVICIOS DE LA OFICINA",["CONCEPTO","DETALLE","IMPORTE"],sv.map(i=>[tx(i.c),tx(i.d),money(i.monto)]));
+    if(y>H-70){pdf.addPage();y=20;}
+    const xL=W-M-80,xR=W-M;
+    const lin=(l,v,neg)=>{pdf.setFont("helvetica","normal");pdf.setFontSize(9.5);pdf.setTextColor(71,85,105);pdf.text(l,xL,y);pdf.text((neg?"- ":"")+money(v),xR,y,{align:"right"});y+=6;};
+    lin("Tarifas de USCIS",totUscis);lin("Servicios de la oficina",totServ);if(Number(E.descuento)>0)lin("Descuento",E.descuento,true);
+    pdf.setDrawColor(30,58,95);pdf.setLineWidth(0.6);pdf.line(xL,y-2,xR,y-2);y+=5;
+    pdf.setFont("helvetica","bold");pdf.setFontSize(13);pdf.setTextColor(30,58,95);pdf.text("TOTAL ESTIMADO",xL,y);pdf.text(money(totalEst),xR,y,{align:"right"});y+=6.5;
+    if(Number(E.pagos)>1){pdf.setFont("helvetica","normal");pdf.setFontSize(9);pdf.setTextColor(100,116,139);pdf.text(`Plan de ${E.pagos} pagos`,xL,y);pdf.text(money(totalEst/E.pagos)+" c/u",xR,y,{align:"right"});y+=6;}
+    y+=6;
+    const nota="Importante: Este documento es un estimado y no es una factura ni un comprobante de pago. Las tarifas de USCIS son las vigentes a la fecha de este estimado según la tabla oficial (Formulario G-1055) y pueden cambiar; se confirman el día en que se presenta la solicitud. Los honorarios no incluyen gastos no listados.";
+    const ln=pdf.splitTextToSize(nota,W-2*M-8);const hN=ln.length*4.2+7;
+    if(y+hN>H-16){pdf.addPage();y=20;}
+    pdf.setFillColor(248,250,252);pdf.setDrawColor(226,232,240);pdf.setLineWidth(0.2);pdf.roundedRect(M,y,W-2*M,hN,2,2,"FD");
+    pdf.setFont("helvetica","normal");pdf.setFontSize(8.3);pdf.setTextColor(100,116,139);pdf.text(ln,M+4,y+5.5);
+    const pc=pdf.internal.getNumberOfPages();
+    for(let i=1;i<=pc;i++){pdf.setPage(i);pdf.setDrawColor(226,232,240);pdf.setLineWidth(0.3);pdf.line(M,H-10,W-M,H-10);pdf.setFont("helvetica","normal");pdf.setFontSize(7.5);pdf.setTextColor(148,163,184);pdf.text(tx(ofi.nombre)+"  ·  Estimado "+numeroEst,M,H-5.5);pdf.text(`Página ${i} de ${pc}`,W-M,H-5.5,{align:"right"});}
+    const slug=tx(nombreEst).normalize("NFD").replace(/[̀-ͯ]/g,"").replace(/[^A-Za-z0-9]+/g,"-").replace(/^-|-$/g,"");
+    pdf.save(`${numeroEst}-${slug||"cliente"}.pdf`);
+    showToastFn(t("📄 Estimado descargado","📄 Estimate downloaded"));
+  };
+  const enviarEstimadoWA=()=>{
+    if(!nombreEst.trim()){showToastFn(t("Escoge un cliente o escribe un nombre","Choose a client or type a name"),"error");return;}
+    const lineas=[
+      `Hola ${nombreEst.split(" ")[0]}, le comparto el estimado ${numeroEst} de ${ofi.nombre}:`,"",
+      `*${procEst.n}*`,
+      ...(E.items||[]).filter(i=>i.on).map(i=>`• ${i.f}: ${money(i.monto)}`),
+      ...(E.servicios||[]).filter(i=>i.on).map(i=>`• ${i.c}: ${money(i.monto)}`),
+      ...(Number(E.descuento)>0?[`• Descuento: -${money(E.descuento)}`]:[]),
+      "",`*Total estimado: ${money(totalEst)}*`,
+      ...(Number(E.pagos)>1?[`Plan de ${E.pagos} pagos de ${money(totalEst/E.pagos)}`]:[]),
+      `Válido hasta: ${fmtFechaUS(venceEst)}`,"",
+      "Este es un estimado, no una factura. Las tarifas de USCIS pueden cambiar.",
+    ];
+    const tel=String(clienteEst?.telefono||"").replace(/\D/g,"");
+    const num=tel.length===10?"1"+tel:tel;
+    window.open(`https://wa.me/${num}?text=${encodeURIComponent(lineas.join("\n"))}`,"_blank","noopener");
+  };
+
+  const renderEstimados=()=>{
+    const inp={width:"100%",padding:"9px 11px",borderRadius:8,border:"1px solid #D1D5DB",fontSize:13.5,fontFamily:"inherit",background:"#fff",color:"#1E293B",outline:"none"};
+    const lbl={display:"block",fontSize:11,fontWeight:700,color:"#64748B",marginBottom:5,letterSpacing:".03em"};
+    const card={background:"#fff",border:"1px solid #E2E8F0",borderRadius:12};
+    const ch={padding:"14px 18px",borderBottom:"1px solid #F1F5F9",fontSize:15,fontWeight:700,color:"#1E3A5F",display:"flex",justifyContent:"space-between",alignItems:"center"};
+    const filaItem=(it,onToggle,onMonto,titulo,detalle,onDel)=>(
+      <div key={it.id} style={{display:"flex",alignItems:"center",gap:10,padding:"9px 10px",border:"1px solid #E2E8F0",borderRadius:8,opacity:it.on?1:0.55,background:"#fff"}}>
+        <input type="checkbox" checked={!!it.on} onChange={onToggle} style={{width:17,height:17,accentColor:"#2563EB",cursor:"pointer",flexShrink:0}}/>
+        <div style={{flex:1,minWidth:0}}>{titulo}{detalle}</div>
+        <div style={{display:"flex",alignItems:"center",border:"1px solid #E2E8F0",borderRadius:6,padding:"0 6px",background:"#fff"}}>
+          <span style={{fontSize:12.5,color:"#94A3B8"}}>$</span>
+          <input type="number" min="0" step="1" value={it.monto} onChange={onMonto} style={{width:70,border:"none",outline:"none",textAlign:"right",fontWeight:700,color:"#1E3A5F",fontSize:13.5,padding:"5px 0",fontFamily:"inherit",background:"transparent"}}/>
+        </div>
+        {onDel&&<button onClick={onDel} title={t("Quitar","Remove")} style={{border:"none",background:"none",color:"#94A3B8",cursor:"pointer",fontSize:15,padding:2}}>✕</button>}
+      </div>);
+    const updItem=(lista,id,cambios)=>setE(x=>({...x,[lista]:x[lista].map(i=>i.id===id?{...i,...cambios}:i)}));
+    const quitar=(lista,id)=>setE(x=>({...x,[lista]:x[lista].filter(i=>i.id!==id)}));
+    const td={padding:"10px 12px",borderBottom:"1px solid #F1F5F9",fontSize:13};
+    const thS={background:"#F1F5F9",color:"#475569",fontSize:11,textAlign:"left",padding:"9px 12px",letterSpacing:".04em"};
+    const btn=(bg,col,bd)=>({background:bg,color:col,border:bd||"none",borderRadius:8,padding:"10px 14px",fontSize:13,fontWeight:700,cursor:"pointer",display:"flex",alignItems:"center",gap:6,fontFamily:"inherit"});
+    const formsDisponibles=Object.entries(EST_CATALOGO);
+    return(
+      <div className="ip-view" style={{padding:"26px 30px 34px"}}>
+        <div style={{display:"flex",justifyContent:"space-between",alignItems:"flex-start",gap:12,flexWrap:"wrap",marginBottom:20}}>
+          <div><div style={{fontSize:25,fontWeight:800,color:"#0F172A"}}>{t("Calculadora de estimados","Estimate calculator")}</div><div style={{fontSize:13.5,color:"#64748B",marginTop:4}}>{t("Prepara un presupuesto para el cliente. No se registra como cobro.","Prepare a quote for the client. It is not recorded as a charge.")}</div></div>
+          <div style={{display:"flex",gap:8}}>
+            <button onClick={()=>setEst(estVacio())} style={btn("#fff","#334155","1px solid #D1D5DB")}><i className="ti ti-file-plus"></i>{t("Nuevo estimado","New estimate")}</button>
+            <button onClick={()=>setEstCfgEdit(JSON.parse(JSON.stringify({tarifas:estCfg.tarifas||{},honorarios:estCfg.honorarios||{},oficina:{nombre:ofi.nombre,direccion:ofi.dir,telefono:ofi.tel,email:ofi.email}})))} style={btn("#fff","#334155","1px solid #D1D5DB")}><i className="ti ti-settings"></i>{t("Tarifas y honorarios","Fees & rates")}</button>
+          </div>
+        </div>
+        <div className="ip-2col" style={{display:"grid",gridTemplateColumns:"minmax(360px,440px) minmax(0,1fr)",gap:20,alignItems:"start"}}>
+          <div style={{display:"grid",gap:16}}>
+            <div style={card}><div style={ch}>1. {t("Cliente y proceso","Client and process")}</div>
+              <div style={{padding:"16px 18px",display:"grid",gap:14}}>
+                <div><label style={lbl}>{t("CLIENTE","CLIENT")}</label>
+                  <select value={E.clienteId||""} onChange={e=>setE({clienteId:e.target.value})} style={inp}>
+                    <option value="">{t("— Persona que todavía no es cliente —","— Not a client yet —")}</option>
+                    {[...clientes].sort((a,b)=>(a.nombre||"").localeCompare(b.nombre||"")).map(c=><option key={c.id} value={c.id}>{c.nombre}{c.expediente?` · ${c.expediente}`:""}</option>)}
+                  </select>
+                  {!E.clienteId&&<input value={E.nombreLibre||""} onChange={e=>setE({nombreLibre:e.target.value})} placeholder={t("Escribe el nombre de la persona","Type the person's name")} style={{...inp,marginTop:8}}/>}
+                </div>
+                <div><label style={lbl}>{t("PROCESO","PROCESS")}</label>
+                  <select value={E.proceso} onChange={e=>setE(x=>estArmar(e.target.value,x.modo,x))} style={{...inp,fontWeight:700}}>
+                    {EST_PROCESOS.map(p=><option key={p.id} value={p.id}>{p.n}</option>)}
+                  </select></div>
+                <div style={{display:"grid",gridTemplateColumns:"1fr 1fr",gap:10}}>
+                  <div><label style={lbl}>{t("¿CÓMO SE PRESENTA?","FILING METHOD")}</label>
+                    <select value={E.modo} onChange={e=>{const m=e.target.value;setE(x=>({...x,modo:m,items:x.items.map(i=>i.fid?{...i,monto:estTarifa(i.fid,m)}:i)}));}} style={inp}>
+                      <option value="papel">{t("En papel","Paper")}</option><option value="linea">{t("En línea","Online")}</option>
+                    </select></div>
+                  <div><label style={lbl}>{t("VÁLIDO POR","VALID FOR")}</label>
+                    <select value={E.validoDias} onChange={e=>setE({validoDias:Number(e.target.value)})} style={inp}>
+                      {[15,30,60,90].map(d=><option key={d} value={d}>{d} {t("días","days")} ({fmtFechaUS(new Date(fechaEst.getTime()+d*86400000))})</option>)}
+                    </select></div>
+                </div>
+              </div></div>
+
+            <div style={card}><div style={ch}>2. {t("Formularios","Forms")} <span style={{fontSize:11,color:"#94A3B8",fontWeight:500}}>{t("Tarifas USCIS · G-1055","USCIS fees · G-1055")}</span></div>
+              <div style={{padding:"14px 18px",display:"grid",gap:8}}>
+                {E.items.length===0&&<div style={{fontSize:13,color:"#94A3B8",textAlign:"center",padding:8}}>{t("Agrega los formularios abajo.","Add forms below.")}</div>}
+                {E.items.map(it=>filaItem(it,()=>updItem("items",it.id,{on:!it.on}),e=>updItem("items",it.id,{monto:e.target.value}),
+                  <div style={{fontSize:13,fontWeight:700,color:"#0F172A"}}>{it.f}{it.opt&&<span style={{fontSize:9.5,fontWeight:700,background:"#F1F5F9",color:"#64748B",borderRadius:10,padding:"1px 6px",marginLeft:6}}>{t("OPCIONAL","OPTIONAL")}</span>}</div>,
+                  <div style={{fontSize:11.5,color:"#64748B"}}>{it.d}</div>,()=>quitar("items",it.id)))}
+                <select value="" onChange={e=>{const fid=e.target.value;if(!fid)return;setE(x=>({...x,items:[...x.items,{id:estNuevoId(),fid,f:EST_CATALOGO[fid].f,d:EST_CATALOGO[fid].d,monto:estTarifa(fid,x.modo),on:true,opt:false}]}));}} style={{...inp,color:"#2563EB",fontWeight:600,border:"1px dashed #BFDBFE",background:"#F8FBFF"}}>
+                  <option value="">{t("+ Agregar otro formulario","+ Add another form")}</option>
+                  {formsDisponibles.map(([k,v])=><option key={k} value={k}>{v.f}: {v.d} ({money(estTarifa(k,E.modo))})</option>)}
+                </select>
+              </div></div>
+
+            <div style={card}><div style={ch}>3. {t("Honorarios y otros gastos","Fees and other costs")}</div>
+              <div style={{padding:"14px 18px",display:"grid",gap:8}}>
+                {E.servicios.map(it=>filaItem(it,()=>updItem("servicios",it.id,{on:!it.on}),e=>updItem("servicios",it.id,{monto:e.target.value}),
+                  <input value={it.c} onChange={e=>updItem("servicios",it.id,{c:e.target.value})} style={{border:"none",outline:"none",fontSize:13,fontWeight:700,color:"#0F172A",width:"100%",padding:0,fontFamily:"inherit",background:"transparent"}}/>,
+                  <input value={it.d} onChange={e=>updItem("servicios",it.id,{d:e.target.value})} placeholder={t("Detalle (opcional)","Detail (optional)")} style={{border:"none",outline:"none",fontSize:11.5,color:"#64748B",width:"100%",padding:0,fontFamily:"inherit",background:"transparent"}}/>,()=>quitar("servicios",it.id)))}
+                <button onClick={()=>setE(x=>({...x,servicios:[...x.servicios,{id:estNuevoId(),c:t("Nuevo concepto","New item"),d:"",monto:0,on:true}]}))} style={{textAlign:"left",background:"none",border:"none",color:"#2563EB",fontWeight:600,fontSize:12.5,cursor:"pointer",padding:"2px 0",fontFamily:"inherit"}}>{t("+ Agregar concepto","+ Add item")}</button>
+                <div style={{display:"grid",gridTemplateColumns:"1fr 1fr",gap:10,marginTop:4}}>
+                  <div><label style={lbl}>{t("DESCUENTO","DISCOUNT")}</label><input type="number" min="0" value={E.descuento} onChange={e=>setE({descuento:e.target.value})} style={inp}/></div>
+                  <div><label style={lbl}>{t("PLAN DE PAGOS","PAYMENT PLAN")}</label>
+                    <select value={E.pagos} onChange={e=>setE({pagos:Number(e.target.value)})} style={inp}>{[1,2,3,4,5,6].map(n=><option key={n} value={n}>{n===1?t("Un solo pago","Single payment"):`${n} ${t("pagos","payments")}`}</option>)}</select></div>
+                </div>
+              </div></div>
+
+            <div style={{display:"flex",gap:8,flexWrap:"wrap"}}>
+              <button onClick={async()=>{await guardarEstimado();descargarEstimadoPDF();}} style={btn("#1E3A5F","#fff")}><i className="ti ti-file-download"></i>{t("Descargar PDF","Download PDF")}</button>
+              <button onClick={()=>{enviarEstimadoWA();guardarEstimado();}} style={btn("#25D366","#fff")}><i className="ti ti-brand-whatsapp"></i>WhatsApp</button>
+              <button onClick={guardarEstimado} style={btn("#fff","#334155","1px solid #D1D5DB")}><i className="ti ti-device-floppy"></i>{E.clienteId?t("Guardar en el cliente","Save to client"):t("Guardar estimado","Save estimate")}</button>
+            </div>
+
+            {estimadosList.length>0&&<div style={card}><div style={ch}>{t("Estimados guardados","Saved estimates")}<span style={{fontSize:11,color:"#94A3B8",fontWeight:500}}>{estimadosList.length}</span></div>
+              <div style={{maxHeight:260,overflowY:"auto"}}>
+                {estimadosList.slice(0,50).map(x=>(
+                  <div key={x.id} onClick={()=>setEst({...x,items:x.items||[],servicios:x.servicios||[],nombreLibre:x.clienteId?"":x.nombre})} style={{display:"flex",gap:10,alignItems:"center",padding:"10px 18px",borderBottom:"1px solid #F1F5F9",cursor:"pointer",background:E.id===x.id?"#EFF6FF":"#fff"}}>
+                    <div style={{flex:1,minWidth:0}}><div style={{fontSize:13,fontWeight:700,color:"#0F172A"}}>{x.numero} · {x.nombre}</div><div style={{fontSize:11.5,color:"#64748B",overflow:"hidden",textOverflow:"ellipsis",whiteSpace:"nowrap"}}>{x.procesoNombre} · {x.fecha?fmtFechaUS(new Date(x.fecha)):""}</div></div>
+                    <div style={{fontSize:13,fontWeight:800,color:"#1E3A5F"}}>{money(x.total)}</div>
+                  </div>))}
+              </div></div>}
+          </div>
+
+          {/* Vista previa del estimado */}
+          <div style={{background:"#fff",border:"1px solid #E2E8F0",borderRadius:12,boxShadow:"0 10px 30px rgba(15,23,42,.08)",overflow:"hidden",position:"sticky",top:16}}>
+            <div style={{background:"#1E3A5F",color:"#fff",padding:"24px 30px",display:"flex",justifyContent:"space-between",alignItems:"flex-start",gap:16,flexWrap:"wrap"}}>
+              <div><div style={{fontSize:19,fontWeight:800}}>{ofi.nombre}</div><div style={{fontSize:12,color:"#A8C4E0",marginTop:5,lineHeight:1.5}}>{ofi.dir&&<>{ofi.dir}<br/></>}{[ofi.tel,ofi.email].filter(Boolean).join(" · ")}</div></div>
+              <div style={{textAlign:"right"}}>
+                <div style={{fontSize:26,fontWeight:800,letterSpacing:".12em"}}>ESTIMADO</div>
+                <div style={{fontSize:12,color:"#A8C4E0",marginTop:4,lineHeight:1.5}}>N.º {numeroEst}{!E.numero&&<span style={{opacity:.7}}> {t("(al guardar)","(on save)")}</span>}<br/>{t("Fecha","Date")}: {fmtFechaUS(fechaEst)} · {t("Válido hasta","Valid until")}: {fmtFechaUS(venceEst)}</div>
+                <div style={{display:"inline-block",marginTop:8,fontSize:10.5,fontWeight:700,letterSpacing:".06em",background:"rgba(255,255,255,.12)",border:"1px solid rgba(255,255,255,.3)",color:"#E2E8F0",borderRadius:6,padding:"4px 9px"}}>{t("NO ES UNA FACTURA","NOT AN INVOICE")}</div>
+              </div>
+            </div>
+            <div style={{padding:"22px 30px 26px"}}>
+              <div style={{display:"grid",gridTemplateColumns:"1fr 1fr 1fr",gap:14,paddingBottom:16,borderBottom:"1px solid #E2E8F0"}}>
+                {[[t("PREPARADO PARA","PREPARED FOR"),nombreEst||<span style={{color:"#CBD5E1"}}>{t("(sin nombre)","(no name)")}</span>],[t("PROCESO","PROCESS"),procEst.n],[t("PRESENTACIÓN","FILING"),E.modo==="linea"?t("En línea","Online"):t("En papel","Paper")]].map(([l,v],i)=>(
+                  <div key={i}><div style={{fontSize:10.5,fontWeight:700,color:"#94A3B8",letterSpacing:".05em"}}>{l}</div><div style={{fontSize:13.5,fontWeight:600,marginTop:3,color:"#0F172A"}}>{v}</div></div>))}
+              </div>
+              {E.items.some(i=>i.on)&&<><div style={{fontSize:11.5,fontWeight:800,color:"#1E3A5F",letterSpacing:".06em",margin:"18px 0 8px"}}>{t("TARIFAS DE USCIS (SE PAGAN A USCIS)","USCIS FEES (PAID TO USCIS)")}</div>
+                <table style={{width:"100%",borderCollapse:"collapse"}}><thead><tr><th style={thS}>{t("FORMULARIO","FORM")}</th><th style={thS}>{t("DESCRIPCIÓN","DESCRIPTION")}</th><th style={{...thS,textAlign:"right"}}>{t("TARIFA","FEE")}</th></tr></thead>
+                  <tbody>{E.items.filter(i=>i.on).map(i=><tr key={i.id}><td style={{...td,fontWeight:700,whiteSpace:"nowrap"}}>{i.f}</td><td style={td}>{i.d}</td><td style={{...td,textAlign:"right",whiteSpace:"nowrap"}}>{money(i.monto)}</td></tr>)}</tbody></table></>}
+              {E.servicios.some(i=>i.on)&&<><div style={{fontSize:11.5,fontWeight:800,color:"#1E3A5F",letterSpacing:".06em",margin:"18px 0 8px"}}>{t("SERVICIOS DE LA OFICINA","OFFICE SERVICES")}</div>
+                <table style={{width:"100%",borderCollapse:"collapse"}}><thead><tr><th style={thS}>{t("CONCEPTO","ITEM")}</th><th style={thS}>{t("DETALLE","DETAIL")}</th><th style={{...thS,textAlign:"right"}}>{t("IMPORTE","AMOUNT")}</th></tr></thead>
+                  <tbody>{E.servicios.filter(i=>i.on).map(i=><tr key={i.id}><td style={{...td,fontWeight:700}}>{i.c}</td><td style={td}>{i.d}</td><td style={{...td,textAlign:"right",whiteSpace:"nowrap"}}>{money(i.monto)}</td></tr>)}</tbody></table></>}
+              <div style={{marginTop:16,marginLeft:"auto",width:320,maxWidth:"100%",fontSize:13.5}}>
+                {[[t("Tarifas de USCIS","USCIS fees"),money(totUscis)],[t("Servicios de la oficina","Office services"),money(totServ)],...(Number(E.descuento)>0?[[t("Descuento","Discount"),"− "+money(E.descuento)]]:[])].map(([l,v])=><div key={l} style={{display:"flex",justifyContent:"space-between",padding:"6px 0",color:"#475569"}}><span>{l}</span><span>{v}</span></div>)}
+                <div style={{display:"flex",justifyContent:"space-between",borderTop:"2px solid #1E3A5F",marginTop:6,paddingTop:10,fontSize:18,fontWeight:800,color:"#1E3A5F"}}><span>{t("TOTAL ESTIMADO","ESTIMATED TOTAL")}</span><span>{money(totalEst)}</span></div>
+                {Number(E.pagos)>1&&<div style={{display:"flex",justifyContent:"space-between",padding:"6px 0",fontSize:12,color:"#64748B"}}><span>{t(`Plan de ${E.pagos} pagos`,`${E.pagos}-payment plan`)}</span><span>{money(totalEst/E.pagos)} c/u</span></div>}
+              </div>
+              <div style={{marginTop:20,background:"#F8FAFC",border:"1px solid #E2E8F0",borderRadius:8,padding:"12px 14px",fontSize:11.5,color:"#64748B",lineHeight:1.55}}>
+                <b>{t("Importante:","Important:")}</b> {t("Este documento es un estimado y no es una factura ni un comprobante de pago. Las tarifas de USCIS son las vigentes a la fecha de este estimado según la tabla oficial (Formulario G-1055) y pueden cambiar; se confirman el día en que se presenta la solicitud. Los honorarios no incluyen gastos no listados.","This document is an estimate, not an invoice or receipt. USCIS fees are current as of this estimate per the official fee schedule (Form G-1055) and may change; they are confirmed on the filing date. Fees do not include unlisted costs.")}
+              </div>
+            </div>
+          </div>
+        </div>
+
+        {/* Tarifas y honorarios */}
+        {estCfgEdit&&(
+          <div onClick={()=>setEstCfgEdit(null)} style={{position:"fixed",inset:0,background:"rgba(15,23,42,0.6)",zIndex:230,display:"flex",alignItems:"flex-start",justifyContent:"center",padding:"24px 12px",overflowY:"auto"}}>
+            <div onClick={e=>e.stopPropagation()} style={{background:"#fff",borderRadius:16,width:"100%",maxWidth:860,boxShadow:"0 24px 80px rgba(0,0,0,0.3)",overflow:"hidden"}}>
+              <div style={{background:"#1E3A5F",padding:"18px 24px",display:"flex",justifyContent:"space-between",alignItems:"center"}}>
+                <div style={{fontSize:17,fontWeight:800,color:"#fff"}}>⚙️ {t("Tarifas y honorarios","Fees and rates")}</div>
+                <button onClick={()=>setEstCfgEdit(null)} style={{background:"rgba(255,255,255,.15)",border:"none",borderRadius:8,color:"#fff",padding:"6px 12px",cursor:"pointer"}}>✕</button>
+              </div>
+              <div style={{padding:"18px 24px",display:"grid",gap:20}}>
+                <div>
+                  <div style={{fontSize:13,fontWeight:800,color:"#1E3A5F",marginBottom:8}}>{t("Datos de la oficina (encabezado del estimado)","Office info (estimate header)")}</div>
+                  <div style={{display:"grid",gridTemplateColumns:"1fr 1fr",gap:10}}>
+                    {[["nombre",t("Nombre de la oficina","Office name")],["telefono",t("Teléfono","Phone")],["direccion",t("Dirección","Address")],["email","Email"]].map(([k,l])=>(
+                      <div key={k}><label style={lbl}>{l.toUpperCase()}</label><input value={estCfgEdit.oficina[k]||""} onChange={e=>{const v=e.target.value;setEstCfgEdit(c=>({...c,oficina:{...c.oficina,[k]:v}}));}} style={inp}/></div>))}
+                  </div>
+                </div>
+                <div>
+                  <div style={{fontSize:13,fontWeight:800,color:"#1E3A5F",marginBottom:4}}>{t("Mis honorarios por proceso","My fees per process")}</div>
+                  <div style={{fontSize:12,color:"#64748B",marginBottom:8}}>{t("Se llenan solos al escoger el proceso. Siempre puedes cambiarlos en cada estimado.","Auto-filled when choosing the process; editable on each estimate.")}</div>
+                  <div style={{display:"grid",gridTemplateColumns:"repeat(auto-fill,minmax(250px,1fr))",gap:8}}>
+                    {EST_PROCESOS.map(p=>(
+                      <div key={p.id} style={{display:"flex",alignItems:"center",gap:8,border:"1px solid #E2E8F0",borderRadius:8,padding:"6px 10px"}}>
+                        <span style={{flex:1,fontSize:12.5,color:"#334155"}}>{p.n}</span>
+                        <span style={{fontSize:12,color:"#94A3B8"}}>$</span>
+                        <input type="number" min="0" value={estCfgEdit.honorarios[p.id]??""} placeholder="0" onChange={e=>{const v=e.target.value;setEstCfgEdit(c=>({...c,honorarios:{...c.honorarios,[p.id]:v}}));}} style={{width:72,border:"1px solid #E2E8F0",borderRadius:6,padding:"5px 6px",textAlign:"right",fontWeight:700,fontFamily:"inherit"}}/>
+                      </div>))}
+                  </div>
+                </div>
+                <div>
+                  <div style={{fontSize:13,fontWeight:800,color:"#1E3A5F",marginBottom:4}}>{t("Tarifas de USCIS","USCIS fees")}</div>
+                  <div style={{fontSize:12,color:"#64748B",marginBottom:8}}>{t("Ya vienen con las tarifas vigentes (G-1055, noviembre 2026). Cámbialas aquí cuando USCIS las actualice. Verifica en uscis.gov/g-1055.","Pre-filled with current fees (G-1055, Nov 2026). Update here when USCIS changes them.")}</div>
+                  <table style={{width:"100%",borderCollapse:"collapse",fontSize:12.5}}>
+                    <thead><tr><th style={thS}>{t("FORMULARIO","FORM")}</th><th style={thS}>{t("DESCRIPCIÓN","DESCRIPTION")}</th><th style={{...thS,textAlign:"right"}}>{t("EN PAPEL","PAPER")}</th><th style={{...thS,textAlign:"right"}}>{t("EN LÍNEA","ONLINE")}</th></tr></thead>
+                    <tbody>{Object.entries(EST_CATALOGO).map(([k,v])=>{const o=estCfgEdit.tarifas[k]||{};const cell=(campo)=>(
+                      <input type="number" min="0" value={o[campo]??""} placeholder={String(v[campo])} onChange={e=>{const val=e.target.value;setEstCfgEdit(c=>({...c,tarifas:{...c.tarifas,[k]:{...(c.tarifas[k]||{}),[campo]:val}}}));}} style={{width:76,border:"1px solid #E2E8F0",borderRadius:6,padding:"4px 6px",textAlign:"right",fontFamily:"inherit",fontWeight:o[campo]!=null&&o[campo]!==""?800:400}}/>);
+                      return(<tr key={k}><td style={{...td,fontWeight:700,whiteSpace:"nowrap"}}>{v.f}</td><td style={{...td,color:"#475569"}}>{v.d}</td><td style={{...td,textAlign:"right"}}>{cell("p")}</td><td style={{...td,textAlign:"right"}}>{cell("l")}</td></tr>);})}
+                    </tbody></table>
+                  <div style={{fontSize:11.5,color:"#94A3B8",marginTop:6}}>{t("Si dejas un cuadro vacío, se usa la tarifa que aparece en gris.","Empty boxes use the gray default.")}</div>
+                </div>
+                <div style={{display:"flex",justifyContent:"flex-end",gap:8}}>
+                  <button onClick={()=>setEstCfgEdit(null)} style={btn("#fff","#334155","1px solid #D1D5DB")}>{t("Cancelar","Cancel")}</button>
+                  <button onClick={()=>{const limpio=o=>Object.fromEntries(Object.entries(o).filter(([,v])=>v!==""&&v!=null));const tar=Object.fromEntries(Object.entries(estCfgEdit.tarifas).map(([k,v])=>[k,limpio(v)]).filter(([,v])=>Object.keys(v).length));guardarEstCfg({tarifas:tar,honorarios:limpio(estCfgEdit.honorarios),oficina:estCfgEdit.oficina});}} style={btn("#1E3A5F","#fff")}>{t("Guardar","Save")}</button>
+                </div>
+              </div>
+            </div>
+          </div>)}
+      </div>);
+  };
+
+  const formsNuevos=borradoresPendientes+asiloPendientes+permisoPendientes+foiaPendientes+dirPendientes+renPendientes;
   const navItems = [
-    {id:"monitor",   label:t("Monitor Oficina","Office Monitor"),  icon:"🖥", onClick:()=>{setActiveNav("monitor");}},
-    {id:"checklist", label:t("Primeros pasos","Getting started"), icon:"ti-rocket", onClick:()=>setShowChecklist(true)},
-    {id:"alertas",   label:t("Alertas","Alerts"),                  icon:"ti-bell", badge: (stats.alertas.length+stats.vencidos.length+stats.eadElegibles.length+solicitudesServicio.length)||null, onClick:()=>setShowAlertas(true)},
-    {id:"dashboard", label:t("Dashboard","Dashboard"),             icon:"ti-chart-bar", badge: isAdmin?(stats.alertas.length+stats.vencidos.length)||null:null, onClick:()=>setShowDashboard(true)},
-    {id:"formularios",label:t("Formularios","Forms"),              icon:"ti-file-description", badge:borradoresPendientes||null, onClick:()=>{setShowBorradores(true);loadBorradores();}},
-    // Admin only items below
-    {id:"pagos",     label:t("Pagos","Payments"),                  icon:"ti-credit-card", show:isAdmin, onClick:()=>setShowPagosReporte(true)},
-    {id:"nomina",    label:t("Nómina","Payroll"),                  icon:"💵", show:isAdmin, onClick:()=>setShowNómina(true)},
-    {id:"notaria",   label:t("Notaría","Notary"),                  icon:"📜", href:"/notaria.html", show:enabledModules.includes("notary")},
-    {id:"equipo",    label:t("Equipo","Team"),                     icon:"ti-users", show:isAdmin, onClick:()=>{setShowTeam(true);loadOfficeUsers();}},
-    {id:"actividad", label:t("Actividad","Activity"),               icon:"ti-chart-bar", show:isAdmin, onClick:()=>{setShowActividad(true);loadActividad();}},
-    {id:"usuarios",  label:t("Usuarios","Users"),                  icon:"ti-lock", show:isAdmin, onClick:()=>setShowAddUser(true)},
-    {id:"reportes",  label:t("Reportes","Reports"),                icon:"ti-chart-line", show:isAdmin, onClick:()=>setShowPDF(true)},
+    {id:"sec-principal", section:t("Principal","Main")},
+    {id:"inicio",    label:t("Inicio","Home"),        icon:"ti-home", onClick:()=>{}},
+    {id:"calendario",label:t("Calendario","Calendar"),icon:"ti-calendar", onClick:()=>{}},
+    {id:"alertas",   label:t("Alertas","Alerts"),     icon:"ti-bell", badge:urgentes.length||null, badgeGris:!urgentes.length?((stats.vencidos.length+stats.eadElegibles.length+solicitudesServicio.length)||null):null, onClick:()=>setShowAlertas(true)},
+    {id:"pendientes",label:t("Tareas","Tasks"),       icon:"ti-checklist", badgeGris:pendientes.length||null, onClick:()=>setShowPendientes(true)},
+    {id:"sec-clientes", section:t("Clientes","Clients")},
+    {id:"monitor",   label:t("Clientes","Clients"),   icon:"ti-address-book", onClick:()=>{}},
+    {id:"expedientes",label:t("Expedientes","Case files"),icon:"ti-briefcase", onClick:()=>{}},
+    {id:"formularios",label:t("Formularios","Forms"), icon:"ti-folder", badgeGris:formsNuevos||null, folder:true, children:[
+      {id:"f-asilo", label:t("Asilo (I-589)","Asylum (I-589)"), badge:asiloPendientes||null, onClick:()=>{setFormTipo("ASILO");setAsiloAbierto(null);setShowAsiloNew(true);loadAsilo();}},
+      {id:"f-permiso", label:t("Permiso de trabajo (I-765)","Work permit (I-765)"), badge:permisoPendientes||null, onClick:()=>{setFormTipo("PERMISO");setAsiloAbierto(null);setShowAsiloNew(true);loadAsilo();}},
+      {id:"f-renovacion", label:t("Renovación de permiso (I-765)","Work permit renewal (I-765)"), badge:renPendientes||null, onClick:()=>{setFormTipo("RENOVACION");setAsiloAbierto(null);setShowAsiloNew(true);loadAsilo();}},
+      {id:"f-foia", label:"F.O.I.A", badge:foiaPendientes||null, onClick:()=>{setFormTipo("FOIA");setAsiloAbierto(null);setShowAsiloNew(true);loadAsilo();}},
+      {id:"f-direccion", label:t("Cambio de dirección","Change of address"), badge:dirPendientes||null, onClick:()=>{setFormTipo("DIRECCION");setAsiloAbierto(null);setShowAsiloNew(true);loadAsilo();}},
+      ...[["I-485",t("Ajuste de estatus (I-485)","Adjustment (I-485)")],["I-130",t("Petición familiar (I-130)","Family petition (I-130)")]].map(([tipo,label])=>(
+        {id:"f-"+tipo, label, badge:borradores.filter(b=>b.tipoFormulario===tipo&&(b.estado==="borrador"||!b.estado)).length||null, onClick:()=>{setBorradoresFiltro(tipo);setShowBorradores(true);loadBorradores();}})),
+      {id:"f-todos", label:t("Ver todos","View all"), badge:null, onClick:()=>{setBorradoresFiltro("");setShowBorradores(true);loadBorradores();}},
+    ]},
+    {id:"sec-oficina", section:t("Oficina","Office"), show:isAdmin},
+    {id:"pagos",     label:t("Pagos","Payments"),     icon:"ti-credit-card", show:isAdmin, onClick:()=>setShowPagosReporte(true)},
+    {id:"dashboard", label:t("Dashboard","Dashboard"), icon:"ti-chart-bar", show:isAdmin, badge:(stats.alertas.length+stats.vencidos.length)||null, onClick:()=>setShowDashboard(true)},
+    {id:"nomina",    label:t("Nómina","Payroll"),     icon:"💵", show:isAdmin, onClick:()=>setShowNómina(true)},
+    {id:"estimados", label:t("Estimados","Estimates"), icon:"ti-calculator", show:isAdmin, onClick:()=>{loadEstimados();}},
+    {id:"reportes",  label:t("Reportes","Reports"),   icon:"ti-chart-line", show:isAdmin, onClick:()=>setShowReportesMenu(true)},
+    {id:"notaria",   label:t("Notaría","Notary"),     icon:"📜", href:"/notaria.html", show:enabledModules.includes("notary")},
+    {id:"sec-admin", section:t("Administración","Administration"), show:isAdmin},
+    {id:"equipo",    label:t("Equipo","Team"),        icon:"ti-users", show:isAdmin, onClick:()=>{setShowTeam(true);loadOfficeUsers();}},
+    {id:"actividad", label:t("Actividad","Activity"), icon:"ti-chart-bar", show:isAdmin, onClick:()=>{setShowActividad(true);loadActividad();}},
+    {id:"usuarios",  label:t("Usuarios","Users"),     icon:"ti-lock", show:isAdmin, onClick:()=>setShowAddUser(true)},
     {id:"sec-herramientas", section:t("Herramientas","Tools")},
     {id:"uscis",     label:t("Verificador USCIS","USCIS Checker")+(uscisHabilitado?"":" 🔒"), icon:"ti-search", onClick:()=>{setShowUSCIS(true);if(uscisHabilitado)loadCasosUscis();}},
     {id:"envios",    label:t("Control de envíos","Shipments")+(enviosHabilitado?"":" 🔒"), icon:"ti-package", onClick:()=>{setShowEnvios(true);if(enviosHabilitado)loadEnvios();}},
+    {id:"fotos",     label:t("Fotos para documentos","Document photos"), icon:"ti-camera", onClick:()=>{window.open("./fotos/index.html","_blank","noopener");}},
     {id:"sec-sistema", section:t("Sistema","System"), show:isAdmin},
     {id:"config",    label:t("Configuración","Settings"),          icon:"ti-settings", show:isAdmin, onClick:()=>setShowPagosConfig(true)},
+    {id:"checklist", label:t("Primeros pasos","Getting started"), icon:"ti-rocket", sub:true, show:isAdmin, onClick:()=>setShowChecklist(true)},
     {id:"soporte",   label:t("Soporte","Support"),                 icon:"🎧", show:isAdmin, onClick:()=>{setShowSoporte(true);cargarMisTickets();}},
   ];
 
@@ -2319,13 +3260,32 @@ const loadTeam=async()=>{
           </div>
         </div>
       </div>
-      <nav onClick={()=>setMenuMovil(false)} style={{flex:1,padding:"12px 0",overflowY:"auto"}}>
+      <nav onClick={e=>{if(!e.target.closest("[data-keep]"))setMenuMovil(false);}} style={{flex:1,padding:"12px 0",overflowY:"auto"}}>
         {navItems.filter(n=>n.show!==false).map(n=>{
           if(n.section) return(
             <div key={n.id} style={{padding:"14px 20px 6px",fontSize:10,fontWeight:700,color:"#94A3B8",textTransform:"uppercase",letterSpacing:"0.6px"}}>{n.section}</div>
           );
-          const active = activeNav===n.id;
-          const handleClick = ()=>{ setActiveNav(n.id); n.onClick&&n.onClick(); };
+          const active = activeNav===n.id||(n.children&&n.children.some(c=>c.id===activeNav));
+          if(n.folder) return(
+            <div key={n.id}>
+              <button data-keep="1" onClick={()=>setFormsOpen(o=>!o)} style={{width:"100%",display:"flex",alignItems:"center",gap:10,padding:"10px 20px",background:active?"#EFF6FF":"transparent",border:"none",borderLeft:active?"3px solid #2563EB":"3px solid transparent",color:active?"#2563EB":"#64748B",fontSize:13,fontWeight:active?600:400,cursor:"pointer",textAlign:"left",fontFamily:"inherit"}}>
+                <i className={`ti ${formsOpen?"ti-folder-open":"ti-folder"}`} style={{fontSize:16,width:18,textAlign:"center",flexShrink:0}}></i>
+                <span style={{flex:1}}>{n.label}</span>
+                {!formsOpen&&n.badgeGris>0&&<span style={{background:"#F1F5F9",color:"#64748B",borderRadius:20,padding:"1px 6px",fontSize:10,fontWeight:700,minWidth:18,textAlign:"center"}}>{n.badgeGris}</span>}
+                <i className={`ti ${formsOpen?"ti-chevron-down":"ti-chevron-right"}`} style={{fontSize:14}}></i>
+              </button>
+              {formsOpen&&n.children.map(c=>{
+                const ca=activeNav===c.id;
+                return(
+                <button key={c.id} onClick={()=>{setActiveNav(c.id);c.onClick&&c.onClick();}} style={{width:"100%",display:"flex",alignItems:"center",gap:8,padding:"8px 20px 8px 48px",background:ca?"#EFF6FF":"transparent",border:"none",borderLeft:"3px solid transparent",color:ca?"#2563EB":"#64748B",fontSize:12.5,fontWeight:ca?600:400,cursor:"pointer",textAlign:"left",fontFamily:"inherit"}}>
+                  <span style={{flex:1}}>{c.label}</span>
+                  {c.badge>0&&<span style={{background:"#EF4444",color:"#fff",borderRadius:20,padding:"1px 6px",fontSize:10,fontWeight:700,minWidth:18,textAlign:"center"}}>{c.badge}</span>}
+                </button>);
+              })}
+            </div>
+          );
+          const VISTAS=["inicio","calendario","monitor","expedientes","estimados"];
+          const handleClick = ()=>{ if(VISTAS.includes(n.id)){setActiveNav(n.id);window.scrollTo(0,0);} n.onClick&&n.onClick(); };
           if(n.href) return(
             <a key={n.id} href={n.href} style={{display:"flex",alignItems:"center",gap:10,padding:"10px 20px",textDecoration:"none",color:active?"#2563EB":"#64748B",background:active?"#EFF6FF":"transparent",borderLeft:active?"3px solid #2563EB":"3px solid transparent",fontSize:13,fontWeight:active?600:400,transition:"all 0.15s"}}>
               <i className={`ti ${n.icon}`} style={{fontSize:16,width:18,textAlign:"center",flexShrink:0}}></i>
@@ -2333,10 +3293,11 @@ const loadTeam=async()=>{
             </a>
           );
           return(
-            <button key={n.id} onClick={handleClick} style={{width:"100%",display:"flex",alignItems:"center",gap:10,padding:"10px 20px",background:active?"#EFF6FF":"transparent",border:"none",borderLeft:active?"3px solid #2563EB":"3px solid transparent",color:active?"#2563EB":"#64748B",fontSize:13,fontWeight:active?600:400,cursor:"pointer",textAlign:"left",position:"relative",transition:"all 0.15s"}}>
+            <button key={n.id} onClick={handleClick} style={{width:"100%",display:"flex",alignItems:"center",gap:10,padding:n.sub?"6px 20px 6px 48px":"10px 20px",background:active?"#EFF6FF":"transparent",border:"none",borderLeft:active?"3px solid #2563EB":"3px solid transparent",color:active?"#2563EB":"#64748B",fontSize:n.sub?12.5:13,fontWeight:active?600:400,cursor:"pointer",textAlign:"left",position:"relative",transition:"all 0.15s"}}>
               <i className={`ti ${n.icon}`} style={{fontSize:16,width:18,textAlign:"center",flexShrink:0}}></i>
               <span style={{flex:1}}>{n.label}</span>
               {n.badge>0&&<span style={{background:"#EF4444",color:"#fff",borderRadius:20,padding:"1px 6px",fontSize:10,fontWeight:700,minWidth:18,textAlign:"center"}}>{n.badge}</span>}
+              {!(n.badge>0)&&n.badgeGris>0&&<span style={{background:"#F1F5F9",color:"#64748B",borderRadius:20,padding:"1px 6px",fontSize:10,fontWeight:700,minWidth:18,textAlign:"center"}}>{n.badgeGris}</span>}
             </button>
           );
         })}
@@ -2373,10 +3334,11 @@ const loadTeam=async()=>{
       </div>
     </div>
     <div className="ip-main" style={{marginLeft:240,flex:1,minWidth:0}}>
+      {activeNav==="inicio"?renderInicio():activeNav==="calendario"?renderCalendarioPagina():activeNav==="expedientes"?renderExpedientes():activeNav==="estimados"?renderEstimados():<>
       <div className="ip-head" style={{background:"#F8FAFC",padding:"24px 24px 16px",display:"flex",alignItems:"flex-start",justifyContent:"space-between",gap:14,flexWrap:"wrap"}}>
-        <div style={{minWidth:220,flex:"1 1 260px"}}>
-          <div style={{fontSize:26,fontWeight:800,color:"#0F172A",letterSpacing:"-0.02em"}}>{t("Gestión de casos","Case management")}</div>
-          <div style={{fontSize:13,color:"#64748B",marginTop:3}}>{t("Administra expedientes, fechas, pagos y seguimiento migratorio desde un solo lugar.","Manage files, dates, payments and immigration tracking from one place.")}</div>
+        <div style={{minWidth:0,flex:"1 1 260px"}}>
+          <div style={{fontSize:26,fontWeight:800,color:"#0F172A",letterSpacing:"-0.02em"}}>{t("Clientes","Clients")}</div>
+          <div style={{fontSize:13,color:"#64748B",marginTop:3}}>{t("Directorio de clientes, sus datos de contacto y sus casos.","Client directory, contact details and cases.")}</div>
         </div>
         <div className="ip-stats" style={{display:"flex",gap:10,alignItems:"stretch",flexWrap:"wrap",flexShrink:0}}>
           <div style={{background:"#fff",border:"1px solid #E2E8F0",borderRadius:10,padding:"8px 16px",display:"flex",alignItems:"center",gap:9}}>
@@ -2436,6 +3398,16 @@ const loadTeam=async()=>{
           </div>
           {busquedaActiva&&<button onClick={()=>{setBúsqueda("");setBusquedaActiva("");}} style={{padding:"10px 14px",borderRadius:10,border:"1px solid #E2E8F0",background:"#fff",color:"#374151",fontSize:13,cursor:"pointer",whiteSpace:"nowrap",flexShrink:0}}>✕ {t("Limpiar","Clear")}</button>}
         </div>
+        {(()=>{const m={};const lab=(k,v)=>{if(!m[k])m[k]={n:0,nombres:{}};m[k].nombres[v]=(m[k].nombres[v]||0)+1;};
+          (equipo||[]).forEach(e=>{const k=claveEncargada(e);if(k){if(!m[k])m[k]={n:0,nombres:{}};m[k].eq=e;}});
+          let sin=0;(clientes||[]).forEach(c=>{const k=claveEncargada(c.encargada);if(!k){sin++;return;}lab(k,c.encargada.trim());m[k].n++;});
+          const ops=Object.entries(m).map(([k,o])=>({k,n:o.n,l:o.eq||Object.entries(o.nombres).sort((a,b)=>b[1]-a[1])[0]?.[0]||k})).sort((a,b)=>a.l.localeCompare(b.l));
+          const act=filtroEncargada!=="todas";
+          return(<select value={filtroEncargada} onChange={e=>setFiltroEncargada(e.target.value)} title={t("Filtrar por encargada","Filter by assignee")} style={{padding:"10px 14px",borderRadius:10,border:act?"1px solid #BFDBFE":"1px solid #E2E8F0",fontSize:13,background:act?"#EFF6FF":"#fff",cursor:"pointer",color:act?"#1E40AF":"#374151",fontWeight:act?700:500,maxWidth:190,flexShrink:0}}>
+            <option value="todas">👤 {t("Todas las encargadas","All assignees")}</option>
+            {ops.map(o=><option key={o.k} value={o.k}>👤 {o.l} ({o.n})</option>)}
+            <option value="__sin">{t("Sin asignar","Unassigned")} ({sin})</option>
+          </select>);})()}
         <select value={sortBy} onChange={e=>setSortBy(e.target.value)} style={{padding:"10px 14px",borderRadius:10,border:"1px solid #E2E8F0",fontSize:13,background:"#fff",cursor:"pointer",color:"#374151",fontWeight:500}}>
           <option value="fecha">{t("Por próxima fecha","By next date")}</option>
           <option value="nombre">{t("Por nombre","By name")}</option>
@@ -2443,6 +3415,10 @@ const loadTeam=async()=>{
         <button onClick={()=>setShowDropdownFiltro(v=>!v)} style={{display:"flex",alignItems:"center",gap:7,padding:"10px 16px",borderRadius:10,border:filtroSistema!=="todos"||filtroStatus!=="todos"?"1px solid #BFDBFE":"1px solid #E2E8F0",background:filtroSistema!=="todos"||filtroStatus!=="todos"?"#EFF6FF":"#fff",color:filtroSistema!=="todos"||filtroStatus!=="todos"?"#1E40AF":"#374151",fontSize:13,fontWeight:600,cursor:"pointer",whiteSpace:"nowrap",flexShrink:0}}>
           <span style={{fontSize:13}}>⚙️</span> {t("Filtros","Filters")}
         </button>
+        {(()=>{const n=calcDuplicados().length;return n>0&&(
+          <button onClick={()=>setShowDups(true)} style={{background:"#FFF7ED",color:"#C2410C",border:"1px solid #FED7AA",borderRadius:10,padding:"10px 14px",fontSize:11,fontWeight:700,cursor:"pointer",whiteSpace:"nowrap",flexShrink:0}}>
+            👥 {t("Posibles duplicados","Possible duplicates")} ({n})
+          </button>);})()}
         {clientes.some(c=>!c.expediente)&&(
           <button onClick={assignExpedientes} style={{background:"#7C3AED",color:"#fff",border:"none",borderRadius:10,padding:"10px 14px",fontSize:11,fontWeight:600,cursor:"pointer",whiteSpace:"nowrap",flexShrink:0}}>
             🔢 {t("Asignar EXP","Assign EXP")}
@@ -2451,7 +3427,7 @@ const loadTeam=async()=>{
       </div>
       <div style={{padding:"32px 32px 48px"}}>
 
-      {!loading&&!busquedaActiva&&showBanners&&(stats.vencidos.length>0||stats.alertas1dia.length>0||stats.alertas3dias.length>0)&&(
+      {false&&!loading&&!busquedaActiva&&showBanners&&(stats.vencidos.length>0||stats.alertas1dia.length>0||stats.alertas3dias.length>0)&&(
         <div style={{marginBottom:16,borderRadius:12,overflow:"hidden",border:"1px solid #FECACA",background:"#fff",boxShadow:"0 1px 3px rgba(0,0,0,0.04)"}}>
           {stats.vencidos.length>0&&(
             <div style={{background:"#FEF2F2",padding:"12px 20px",display:"flex",alignItems:"center",justifyContent:"space-between",gap:12,borderBottom:stats.alertas1dia.length>0||stats.alertas3dias.length>0?"1px solid #FECACA":"none"}}>
@@ -3166,6 +4142,7 @@ const loadTeam=async()=>{
         </div>
       )}
       </div>
+    </>}
     </div>
 
     
@@ -3207,11 +4184,49 @@ const loadTeam=async()=>{
 
     
 
+    {showDups&&(()=>{const grupos=calcDuplicados();const pag=c=>(c.casos||[]).reduce((s,ca)=>s+getTotalPagado(ca.procesos),0);const tot=c=>(c.casos||[]).reduce((s,ca)=>s+getTotalProcesos(ca.procesos),0);
+      const money=v=>"$"+Number(v||0).toLocaleString("en-US",{minimumFractionDigits:2,maximumFractionDigits:2});
+      return(<div className="ip-ov" style={{position:"fixed",inset:0,background:"rgba(15,23,42,0.5)",display:"flex",alignItems:"center",justifyContent:"center",zIndex:1000,padding:16}} onClick={()=>setShowDups(false)}>
+      <div onClick={e=>e.stopPropagation()} style={{background:"#fff",borderRadius:14,width:"100%",maxWidth:980,maxHeight:"92vh",display:"flex",flexDirection:"column",boxShadow:"0 20px 60px rgba(0,0,0,0.2)"}}>
+        <div style={{padding:"20px 24px 12px",borderBottom:"1px solid #F1F5F9",display:"flex",justifyContent:"space-between",alignItems:"flex-start",gap:12}}>
+          <div><h2 style={{margin:0,fontSize:17,fontWeight:800,color:"#0F172A"}}>👥 {t("Posibles duplicados","Possible duplicates")}</h2>
+          <div style={{fontSize:12.5,color:"#64748B",marginTop:4}}>{t("Clientes con el mismo nombre o el mismo A#. Marca cuál conservar y presiona «Unir»: sus casos y pagos se juntan y la copia se borra.","Clients with the same name or A#. Pick which to keep and press «Merge».")}</div></div>
+          <button onClick={()=>setShowDups(false)} style={{background:"none",border:"none",fontSize:20,cursor:"pointer",color:"#94A3B8"}}>✕</button>
+        </div>
+        <div style={{overflowY:"auto",padding:"16px 24px 24px"}}>
+          {grupos.length===0&&<div style={{textAlign:"center",padding:40,color:"#16A34A",fontWeight:700}}>✓ {t("No quedan duplicados","No duplicates left")}</div>}
+          {grupos.map(g=>{const keepId=dupKeep[g.key]||g.miembros[0].id;const motivoA=new Set(g.miembros.map(c=>normAlienDup(c.alienNum)).filter(Boolean)).size===1&&g.miembros.every(c=>normAlienDup(c.alienNum));
+            return(<div key={g.key} style={{border:"1px solid #E2E8F0",borderRadius:12,padding:14,marginBottom:14,background:"#F8FAFC"}}>
+            <div style={{fontSize:11.5,fontWeight:700,color:"#C2410C",marginBottom:10}}>{motivoA?t("Mismo A#","Same A#"):t("Mismo nombre","Same name")}</div>
+            <div style={{display:"grid",gridTemplateColumns:`repeat(auto-fit,minmax(260px,1fr))`,gap:10}}>
+              {g.miembros.map(c=>{const on=c.id===keepId;return(
+                <label key={c.id} style={{display:"block",cursor:"pointer",background:"#fff",border:on?"2px solid #16A34A":"1px solid #E2E8F0",borderRadius:10,padding:12,position:"relative"}}>
+                  <input type="radio" name={"dup-"+g.key} checked={on} onChange={()=>setDupKeep(p=>({...p,[g.key]:c.id}))} style={{position:"absolute",top:12,right:12}}/>
+                  <div style={{fontSize:11,fontWeight:800,color:on?"#16A34A":"#94A3B8",marginBottom:4}}>{on?t("✓ CONSERVAR ESTE","✓ KEEP THIS"):t("Copia (se borra)","Copy (deleted)")}</div>
+                  <div style={{fontWeight:800,color:"#0F172A",fontSize:14}}>{c.expediente&&<span style={{background:"#DBEAFE",color:"#1D4ED8",borderRadius:5,padding:"1px 6px",fontSize:11,marginRight:6}}>{c.expediente}</span>}{c.nombre||"—"}</div>
+                  <div style={{fontSize:12,color:"#475569",marginTop:6,lineHeight:1.65}}>
+                    <div>A#: <b>{c.alienNum||"—"}</b> · {c.paisOrigen||"—"}</div>
+                    <div>✉ {c.email||"—"}</div><div>☎ {c.telefono||"—"}</div>
+                    <div>👤 {c.encargada||"—"}</div>
+                    <div>📁 {(c.casos||[]).length} {t("caso(s)","case(s)")}: {(c.casos||[]).map(ca=>ca.tipoCaso||"—").join(", ")||"—"}</div>
+                    <div>💵 {money(pag(c))} / {money(tot(c))}</div>
+                    <div style={{color:"#94A3B8"}}>{t("Creado","Created")}: {c.createdAt?String(c.createdAt).slice(0,10):t("sin fecha","no date")}</div>
+                  </div>
+                </label>);})}
+            </div>
+            <div style={{display:"flex",justifyContent:"flex-end",gap:8,marginTop:12,flexWrap:"wrap"}}>
+              <button onClick={()=>ignorarDuplicado(g.key)} style={{background:"#fff",color:"#475569",border:"1px solid #E2E8F0",borderRadius:8,padding:"8px 14px",fontSize:12.5,cursor:"pointer",fontWeight:600}}>{t("No son la misma persona","Not the same person")}</button>
+              <button disabled={dupUniendo===g.key} onClick={()=>unirDuplicados(g)} style={{background:"#16A34A",color:"#fff",border:"none",borderRadius:8,padding:"8px 16px",fontSize:12.5,cursor:"pointer",fontWeight:700,opacity:dupUniendo===g.key?0.6:1}}>{dupUniendo===g.key?t("Uniendo…","Merging…"):t("🔗 Unir","🔗 Merge")}</button>
+            </div>
+          </div>);})}
+        </div>
+      </div></div>);})()}
     {showModal&&(
       <div className="ip-ov" style={{position:"fixed",inset:0,background:"rgba(0,0,0,0.5)",display:"flex",alignItems:"center",justifyContent:"center",zIndex:100,padding:16}}>
-        <div style={{background:"#fff",borderRadius:14,width:"100%",maxWidth:580,padding:26,boxShadow:"0 20px 60px rgba(0,0,0,0.2)",maxHeight:"94vh",overflowY:"auto"}}>
-          <h2 style={{margin:"0 0 16px",fontSize:17,fontWeight:700,color:"#0F172A"}}>{ editId ? t("Editar cliente","Edit client") : t("Nuevo cliente","New client") }</h2>
-          <div style={{background:"#F8FAFC",borderRadius:10,padding:"14px",marginBottom:16,border:"1px solid #E2E8F0"}}>
+        <div className="cli-modal" style={{background:"#fff",borderRadius:14,width:"100%",maxWidth:1120,padding:"22px 24px",boxShadow:"0 20px 60px rgba(0,0,0,0.2)",maxHeight:"94vh",display:"flex",flexDirection:"column"}}>
+          <h2 style={{margin:"0 0 14px",fontSize:17,fontWeight:700,color:"#0F172A",flexShrink:0}}>{ editId ? t("Editar cliente","Edit client") : t("Nuevo cliente","New client") }{formCliente.nombre&&<span style={{fontWeight:500,color:"#64748B",fontSize:14}}> · {formCliente.nombre}</span>}</h2>
+          <div className="cli-grid">
+          <div className="cli-col" style={{background:"#F8FAFC",borderRadius:10,padding:"14px",border:"1px solid #E2E8F0"}}>
             <div style={{fontSize:12,fontWeight:700,color:"#374151",marginBottom:10,textTransform:"uppercase"}}>{ t("Información personal","Personal information") }</div>
             <Field label={t("Nombre completo *","Full name *")} value={formCliente.nombre} onChange={v=>setFormCliente(p=>({...p,nombre:v}))} placeholder="Nombre completo"/>
             <div style={{display:"grid",gridTemplateColumns:"1fr 1fr",gap:10}}>
@@ -3237,14 +4252,46 @@ const loadTeam=async()=>{
               <label style={{display:"block",fontSize:12,fontWeight:600,color:"#374151",marginBottom:3,textTransform:"uppercase"}}>Notas generales</label>
               <textarea value={formCliente.nota} onChange={e=>setFormCliente(p=>({...p,nota:e.target.value}))} placeholder={t("Observaciones del cliente...","Client notes...")} rows={2} style={{width:"100%",padding:"8px 11px",borderRadius:7,border:"1px solid #D1D5DB",fontSize:14,resize:"vertical",outline:"none"}}/>
             </div>
+            <div>
+              <label style={{display:"block",fontSize:12,fontWeight:600,color:"#374151",marginBottom:3,textTransform:"uppercase"}}>{t("Otros","Other")}</label>
+              <textarea value={formCliente.otros||""} onChange={e=>setFormCliente(p=>({...p,otros:e.target.value}))} placeholder={t("Otros datos (sale en el Reporte de Asilo)...","Other info (shown in the Asylum Report)...")} rows={2} style={{width:"100%",padding:"8px 11px",borderRadius:7,border:"1px solid #D1D5DB",fontSize:14,resize:"vertical",outline:"none"}}/>
+            </div>
+            <button onClick={()=>setCasoPicker(v=>!v)} style={{width:"100%",marginTop:14,background:casoPicker?"#1E3A8A":"#1E40AF",color:"#fff",border:"none",borderRadius:8,padding:"11px 16px",fontSize:14,cursor:"pointer",fontWeight:700,fontFamily:"inherit"}}>{casoPicker?t("✕ Cancelar","✕ Cancel"):t("+ Agregar caso","+ Add case")}</button>
+            {casoPicker&&<div style={{marginTop:8,background:"#fff",border:"1px solid #DBEAFE",borderRadius:10,padding:10}}>
+              <div style={{fontSize:12,fontWeight:700,color:"#334155",marginBottom:8}}>{t("¿De qué sistema es el caso?","Which system is the case in?")}</div>
+              <div style={{display:"grid",gridTemplateColumns:"repeat(3,1fr)",gap:6}}>
+                {Object.entries(SISTEMAS).map(([k,sy])=>(
+                  <button key={k} onClick={()=>addCaso(k)} style={{padding:"10px 4px",borderRadius:8,border:`1.5px solid ${sy.border}`,background:sy.bg,color:sy.color,fontWeight:700,fontSize:13,cursor:"pointer",fontFamily:"inherit",display:"flex",flexDirection:"column",alignItems:"center",gap:3}}><span style={{fontSize:18}}>{sy.icon}</span>{sy.label}</button>
+                ))}
+              </div>
+            </div>}
           </div>
-          <div style={{display:"flex",justifyContent:"space-between",alignItems:"center",marginBottom:10}}>
-            <div style={{fontSize:13,fontWeight:700,color:"#0F172A"}}>{ t("Casos del cliente","Client cases") }</div>
-            <button onClick={addCaso} style={{background:"#1E40AF",color:"#fff",border:"none",borderRadius:8,padding:"7px 14px",fontSize:12,cursor:"pointer",fontWeight:600}}>{ t("+ Agregar caso","+ Add case") }</button>
+          <div className="cli-col" style={{minWidth:0}}>
+            <div style={{display:"flex",justifyContent:"space-between",alignItems:"center",marginBottom:8}}>
+              <div style={{fontSize:13,fontWeight:700,color:"#0F172A"}}>{ t("Casos del cliente","Client cases") } <span style={{color:"#94A3B8",fontWeight:600}}>({formCliente.casos.length})</span></div>
+            </div>
+            {(()=>{
+              const SISC={uscis:{l:"USCIS",bg:"#DBEAFE",c:"#1D4ED8"},eoir:{l:"EOIR",bg:"#EDE9FE",c:"#6D28D9"},foia:{l:"FOIA",bg:"#CFFAFE",c:"#0E7490"}};
+              const corto=ca=>{const tc=String(ca.tipoCaso||"").trim();if(!tc)return t("Nuevo caso","New case");const m=/\b(I-\d+[A-Z]?|N-\d+|EOIR-\d+)\b/i.exec(tc);if(m)return m[1].toUpperCase();return tc.replace(/^FOIA\s*-\s*/i,"").replace(/^Expediente\s*/i,"").slice(0,16);};
+              const urg=ca=>[ca.sistema==="foia"?null:ca.fechaCorte,ca.fechaHuellas].some(f=>{const d=f?getDias(String(f).slice(0,10)):null;return d!=null&&d>=0&&d<=3;});
+              const n=formCliente.casos.length;const ti=Math.min(casoTab,Math.max(0,n-1));
+              return(<>
+                <div style={{display:"flex",flexWrap:"wrap",gap:4,borderBottom:"1px solid #E2E8F0",marginBottom:12}}>
+                  {formCliente.casos.map((ca,i)=>{const sc=SISC[ca.sistema]||SISC.uscis;const on=i===ti;return(
+                    <button key={ca.id||i} onClick={()=>setCasoTab(i)} title={ca.tipoCaso||""} style={{display:"flex",alignItems:"center",gap:6,padding:"8px 12px",border:"none",borderBottom:on?"2px solid #2563EB":"2px solid transparent",borderRadius:"8px 8px 0 0",background:on?"#EFF6FF":"transparent",color:on?"#1D4ED8":"#475569",fontWeight:on?700:500,fontSize:12.5,cursor:"pointer",fontFamily:"inherit",marginBottom:-1}}>
+                      <span style={{fontSize:9.5,fontWeight:800,background:sc.bg,color:sc.c,borderRadius:4,padding:"1px 5px"}}>{sc.l}</span>{corto(ca)}
+                      {urg(ca)&&<span title={t("Fecha en los próximos 3 días","Date in the next 3 days")} style={{width:7,height:7,borderRadius:"50%",background:"#DC2626",display:"inline-block"}}></span>}
+                    </button>);})}
+                </div>
+                {n===0&&<div style={{textAlign:"center",padding:"36px 20px",color:"#94A3B8",fontSize:13,background:"#F8FAFC",borderRadius:10,border:"1px dashed #E2E8F0"}}>
+                  {t("Este cliente todavía no tiene casos. Usa el botón «+ Agregar caso» de la izquierda.","This client has no cases yet. Use the «+ Add case» button on the left.")}
+                </div>}
+                {n>0&&(()=>{const i=ti;const ca=formCliente.casos[i];return(<CasoEditorSimple key={ca.id||i} caso={ca} onChange={v=>updateCaso(i,v)} onDelete={()=>{if(window.confirm(t("¿Eliminar este caso? Se quita al guardar.","Delete this case? Removed when you save.")))deleteCaso(i);}} equipo={equipo} isAdmin={isAdmin} clienteId={editId} clienteNombre={formCliente.nombre} todosCasos={formCliente.casos} onIniciarServicio={(tipo)=>setShowServicioAdicional({tipo,clienteId:editId,clienteNombre:formCliente.nombre,casoAlien:formCliente.alienNum})}/>);})()}
+              </>);
+            })()}
           </div>
-          {formCliente.casos.length===0&&<div style={{textAlign:"center",padding:"20px",color:"#94A3B8",fontSize:13,background:"#F8FAFC",borderRadius:10,border:"1px dashed #E2E8F0",marginBottom:14}}>Sin casos. Haz clic en "+ Agregar caso".</div>}
-          {formCliente.casos.map((ca,i)=>(<CasoEditorSimple key={ca.id||i} caso={ca} onChange={v=>updateCaso(i,v)} onDelete={()=>deleteCaso(i)} equipo={equipo} isAdmin={isAdmin} clienteId={editId} clienteNombre={formCliente.nombre} todosCasos={formCliente.casos} onIniciarServicio={(tipo)=>setShowServicioAdicional({tipo,clienteId:editId,clienteNombre:formCliente.nombre,casoAlien:formCliente.alienNum})}/>))}
-          <div style={{display:"flex",gap:10,justifyContent:"flex-end",marginTop:8}}>
+          </div>
+          <div style={{display:"flex",gap:10,justifyContent:"flex-end",marginTop:14,paddingTop:12,borderTop:"1px solid #F1F5F9",flexShrink:0}}>
             <button onClick={()=>setShowModal(false)} style={{padding:"9px 20px",borderRadius:8,border:"1px solid #D1D5DB",background:"#fff",color:"#374151",fontSize:14,cursor:"pointer"}}>Cancelar</button>
             <button onClick={handleSubmit} disabled={!formCliente.nombre||saving} style={{padding:"9px 20px",borderRadius:8,border:"none",background:(!formCliente.nombre||saving)?"#E5E7EB":"#1E40AF",color:(!formCliente.nombre||saving)?"#9CA3AF":"#fff",fontSize:14,fontWeight:600,cursor:(!formCliente.nombre||saving)?"not-allowed":"pointer"}}>{ saving ? t("Guardando...","Saving...") : editId ? t("Guardar cambios","Save changes") : t("Agregar cliente","Add client") }</button>
           </div>
@@ -3256,13 +4303,13 @@ const loadTeam=async()=>{
       <div className="ip-ov" style={{position:"fixed",inset:0,background:"rgba(0,0,0,0.5)",display:"flex",alignItems:"center",justifyContent:"center",zIndex:100,padding:16}}>
         <div style={{background:"#fff",borderRadius:14,width:"100%",maxWidth:680,padding:24,boxShadow:"0 20px 60px rgba(0,0,0,0.2)",maxHeight:"90vh",overflowY:"auto"}}>
           <div style={{display:"flex",justifyContent:"space-between",alignItems:"center",marginBottom:20}}>
-            <h2 style={{margin:0,fontSize:18,fontWeight:700}}>{ t("Formularios Recibidos","Received Forms") }</h2>
-            <button onClick={()=>setShowBorradores(false)} style={{background:"#F1F5F9",border:"none",borderRadius:8,padding:"8px 14px",fontSize:13,cursor:"pointer",fontWeight:600}}>{ t("Cerrar","Close") }</button>
+            <h2 style={{margin:0,fontSize:18,fontWeight:700}}>{ t("Formularios Recibidos","Received Forms") }{borradoresFiltro&&<span style={{fontSize:13,fontWeight:600,color:"#2563EB",marginLeft:8}}>— {borradoresFiltro}</span>}</h2>
+            <button onClick={()=>{setShowBorradores(false);setBorradoresFiltro("");}} style={{background:"#F1F5F9",border:"none",borderRadius:8,padding:"8px 14px",fontSize:13,cursor:"pointer",fontWeight:600}}>{ t("Cerrar","Close") }</button>
           </div>
           {borradoresLoading?<div style={{textAlign:"center",padding:40,color:"#94A3B8"}}>Cargando...</div>:
-          borradores.length===0?<div style={{textAlign:"center",padding:40,color:"#94A3B8"}}><div style={{fontSize:40,marginBottom:10}}>📭</div><div>{ t("No hay formularios pendientes","No pending forms") }</div></div>:(
+          borradores.filter(b=>!borradoresFiltro||b.tipoFormulario===borradoresFiltro).length===0?<div style={{textAlign:"center",padding:40,color:"#94A3B8"}}><div style={{fontSize:40,marginBottom:10}}>📭</div><div>{ t("No hay formularios pendientes","No pending forms") }</div></div>:(
             <div style={{display:"grid",gap:12}}>
-              {borradores.map(b=>(
+              {borradores.filter(b=>!borradoresFiltro||b.tipoFormulario===borradoresFiltro).map(b=>(
                 <div key={b.id} style={{background:"#F8FAFC",borderRadius:10,border:"1px solid #E2E8F0",padding:"16px",borderLeft:"4px solid #2563EB"}}>
                   <div style={{display:"flex",justifyContent:"space-between",alignItems:"flex-start",flexWrap:"wrap",gap:8,marginBottom:10}}>
                     <div>
@@ -3355,8 +4402,50 @@ const loadTeam=async()=>{
       </div>
     )}
 
+    {showPendientes&&(
+      <div style={{position:"fixed",inset:0,background:"rgba(0,0,0,0.45)",zIndex:1000,display:"flex",alignItems:"flex-start",justifyContent:"center",paddingTop:60}}>
+        <div style={{background:"#fff",borderRadius:16,width:"100%",maxWidth:580,maxHeight:"80vh",display:"flex",flexDirection:"column",boxShadow:"0 20px 60px rgba(0,0,0,0.15)"}}>
+          <div style={{padding:"20px 24px 16px",borderBottom:"1px solid #F1F5F9",display:"flex",alignItems:"center",justifyContent:"space-between"}}>
+            <div style={{display:"flex",alignItems:"center",gap:10}}>
+              <span style={{fontSize:20}}>📝</span>
+              <span style={{fontWeight:700,fontSize:17,color:"#0F172A"}}>{t("Pendientes","To-Do")}</span>
+              {pendientes.length>0&&<span style={{background:"#FEF3C7",color:"#92400E",fontSize:12,fontWeight:600,padding:"2px 8px",borderRadius:10}}>{pendientes.length}</span>}
+            </div>
+            <button onClick={()=>setShowPendientes(false)} style={{background:"#F1F5F9",border:"none",borderRadius:8,padding:"6px 14px",fontSize:13,cursor:"pointer",fontWeight:600}}>✕ Cerrar</button>
+          </div>
+          <div style={{padding:"16px 24px",borderBottom:"1px solid #F1F5F9",display:"flex",gap:8}}>
+            <input
+              value={nuevoPendiente}
+              onChange={e=>setNuevoPendiente(e.target.value)}
+              onKeyDown={e=>e.key==="Enter"&&agregarPendiente()}
+              placeholder={t("Agregar pendiente... ej: Revisar caso López, falta I-94","Add to-do...")}
+              style={{flex:1,padding:"9px 14px",borderRadius:9,border:"1px solid #E2E8F0",fontSize:13,outline:"none"}}
+            />
+            <button onClick={agregarPendiente} style={{background:"#F59E0B",color:"#fff",border:"none",borderRadius:9,padding:"9px 18px",fontSize:13,fontWeight:600,cursor:"pointer"}}>+ {t("Agregar","Add")}</button>
+          </div>
+          <div style={{flex:1,overflowY:"auto",padding:"12px 24px 20px",display:"flex",flexDirection:"column",gap:8}}>
+            {pendientes.length===0&&(
+              <div style={{textAlign:"center",padding:"40px 0",color:"#94A3B8"}}>
+                <div style={{fontSize:32,marginBottom:8}}>✅</div>
+                <div style={{fontSize:14}}>{t("Sin pendientes — todo al día","No pending tasks")}</div>
+              </div>
+            )}
+            {pendientes.map(p=>(
+              <div key={p.id} style={{display:"flex",alignItems:"flex-start",gap:12,padding:"11px 14px",background:"#FAFAFA",border:"1px solid #F1F5F9",borderRadius:10}}>
+                <button onClick={()=>borrarPendiente(p.id)} title="Marcar como listo" style={{background:"#DCFCE7",border:"1px solid #BBF7D0",borderRadius:"50%",width:22,height:22,display:"flex",alignItems:"center",justifyContent:"center",cursor:"pointer",flexShrink:0,marginTop:1,fontSize:12,color:"#16A34A",padding:0}}>✓</button>
+                <div style={{flex:1}}>
+                  <div style={{fontSize:13,color:"#0F172A",lineHeight:1.4}}>{p.texto}</div>
+                  <div style={{fontSize:11,color:"#94A3B8",marginTop:3}}>{p.fecha}</div>
+                </div>
+                <button onClick={()=>borrarPendiente(p.id)} style={{background:"none",border:"none",color:"#CBD5E1",cursor:"pointer",fontSize:15,padding:0,lineHeight:1}} title="Eliminar">🗑</button>
+              </div>
+            ))}
+          </div>
+        </div>
+      </div>
+    )}
     {showDashboard&&(
-      <div style={{position:"fixed",inset:0,background:"rgba(0,0,0,0.5)",display:"flex",alignItems:"flex-start",justifyContent:"center",zIndex:100,padding:"16px",overflowY:"auto"}}>
+      <div className="ip-ov" style={{position:"fixed",inset:0,background:"rgba(0,0,0,0.5)",display:"flex",alignItems:"flex-start",justifyContent:"center",zIndex:100,padding:"16px",overflowY:"auto"}}>
         <div style={{background:"#F8FAFC",borderRadius:16,width:"100%",maxWidth:900,boxShadow:"0 20px 60px rgba(0,0,0,0.2)",maxHeight:"95vh",overflowY:"auto",marginTop:16}}>
 
           {/* Header */}
@@ -3629,7 +4718,7 @@ const loadTeam=async()=>{
       const enviosPagina=enviosList.slice((pagina-1)*porPagina,pagina*porPagina);
       const fmtFecha=(f)=>{if(!f)return "—";try{const[y,m,d]=String(f).split("T")[0].split("-");return `${m}/${d}/${y}`;}catch(e){return f;}};
       return(
-      <div style={{position:"fixed",inset:0,background:"rgba(15,23,42,0.6)",display:"flex",alignItems:"flex-start",justifyContent:"center",zIndex:100,padding:"24px 16px",overflowY:"auto"}}>
+      <div className="ip-ov" style={{position:"fixed",inset:0,background:"rgba(15,23,42,0.6)",display:"flex",alignItems:"flex-start",justifyContent:"center",zIndex:100,padding:"24px 16px",overflowY:"auto"}}>
         <div style={{background:"#F8FAFC",borderRadius:16,width:"100%",maxWidth:1150,boxShadow:"0 24px 64px rgba(0,0,0,0.2)",maxHeight:"92vh",overflowY:"auto"}}>
           <div style={{padding:"16px 24px",borderBottom:"1px solid #E2E8F0",display:"flex",justifyContent:"space-between",alignItems:"center",position:"sticky",top:0,background:"#fff",zIndex:5,borderRadius:"16px 16px 0 0"}}>
             <div style={{display:"flex",alignItems:"center",gap:10}}>
@@ -4232,6 +5321,341 @@ const loadTeam=async()=>{
         </div>
       </div>
     )}
+
+    {/* ── NOTA DEL CALENDARIO ─────────────────────────────────────────── */}
+    {notaEdit&&(
+      <div className="ip-ov" onClick={()=>!notaGuardando&&setNotaEdit(null)} style={{position:"fixed",inset:0,background:"rgba(15,23,42,0.55)",zIndex:220,display:"flex",alignItems:"center",justifyContent:"center",padding:16}}>
+        <div onClick={e=>e.stopPropagation()} style={{background:"#fff",borderRadius:16,width:"100%",maxWidth:440,boxShadow:"0 24px 80px rgba(0,0,0,0.3)",overflow:"hidden"}}>
+          <div style={{background:"#FEF9C3",borderBottom:"1px solid #FDE68A",padding:"16px 20px",display:"flex",justifyContent:"space-between",alignItems:"center"}}>
+            <div style={{fontSize:16,fontWeight:800,color:"#713F12"}}>📝 {notaEdit.id?t("Editar nota","Edit note"):t("Nueva nota","New note")}</div>
+            <button onClick={()=>setNotaEdit(null)} style={{background:"rgba(255,255,255,0.7)",border:"none",borderRadius:8,padding:"6px 11px",cursor:"pointer",fontSize:13}}>✕</button>
+          </div>
+          <div style={{padding:20,display:"grid",gap:14}}>
+            <div style={{display:"grid",gridTemplateColumns:"1fr 140px",gap:10}}>
+              <div><label style={{display:"block",fontSize:11,fontWeight:700,color:"#475569",marginBottom:4}}>{t("FECHA","DATE")}</label>
+                <input type="date" value={notaEdit.fecha||""} onChange={e=>setNotaEdit(n=>({...n,fecha:e.target.value}))} style={{width:"100%",padding:"9px 10px",borderRadius:8,border:"1px solid #D1D5DB",fontSize:14,fontFamily:"inherit"}}/></div>
+              <div><label style={{display:"block",fontSize:11,fontWeight:700,color:"#475569",marginBottom:4}}>{t("HORA (opcional)","TIME (optional)")}</label>
+                <input type="time" value={notaEdit.hora||""} onChange={e=>setNotaEdit(n=>({...n,hora:e.target.value}))} style={{width:"100%",padding:"9px 10px",borderRadius:8,border:"1px solid #D1D5DB",fontSize:14,fontFamily:"inherit"}}/></div>
+            </div>
+            <div><label style={{display:"block",fontSize:11,fontWeight:700,color:"#475569",marginBottom:4}}>{t("NOTA","NOTE")}</label>
+              <textarea autoFocus value={notaEdit.texto||""} onChange={e=>setNotaEdit(n=>({...n,texto:e.target.value}))} rows={5} placeholder={t("Ej. Llamar a la Sra. Rosa para recordarle sus biométricos","E.g. Call Mrs. Rosa to remind her of biometrics")} style={{width:"100%",padding:"10px 12px",borderRadius:8,border:"1px solid #D1D5DB",fontSize:14,resize:"vertical",fontFamily:"inherit",lineHeight:1.45}}/></div>
+            {notaEdit.id&&notaEdit.actualizadoPor&&<div style={{fontSize:11,color:"#94A3B8"}}>{t("Última edición:","Last edit:")} {notaEdit.actualizadoPor}{notaEdit.actualizadoEn?" · "+new Date(notaEdit.actualizadoEn).toLocaleString("es-US",{day:"numeric",month:"short",hour:"numeric",minute:"2-digit"}):""}</div>}
+            <div style={{display:"flex",gap:8,justifyContent:"flex-end",alignItems:"center"}}>
+              {notaEdit.id&&<button onClick={borrarNota} style={{marginRight:"auto",background:"#fff",color:"#DC2626",border:"1px solid #FECACA",borderRadius:8,padding:"9px 14px",fontWeight:600,fontSize:13,cursor:"pointer"}}>🗑 {t("Borrar","Delete")}</button>}
+              <button onClick={()=>setNotaEdit(null)} style={{background:"#fff",color:"#334155",border:"1px solid #D1D5DB",borderRadius:8,padding:"9px 16px",fontSize:13,cursor:"pointer"}}>{t("Cancelar","Cancel")}</button>
+              <button onClick={guardarNota} disabled={notaGuardando} style={{background:"#1E3A5F",color:"#fff",border:"none",borderRadius:8,padding:"9px 18px",fontWeight:700,fontSize:13,cursor:"pointer",opacity:notaGuardando?0.6:1}}>{notaGuardando?t("Guardando...","Saving..."):t("Guardar nota","Save note")}</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    )}
+
+    {/* ── MENÚ DE REPORTES ───────────────────────────────────────────────── */}
+    {showReportesMenu&&(
+      <div className="ip-ov" onClick={()=>setShowReportesMenu(false)} style={{position:"fixed",inset:0,background:"rgba(15,23,42,0.6)",zIndex:200,display:"flex",alignItems:"center",justifyContent:"center",padding:16}}>
+        <div onClick={e=>e.stopPropagation()} style={{background:"#fff",borderRadius:16,width:"100%",maxWidth:520,padding:24,boxShadow:"0 24px 80px rgba(0,0,0,0.3)"}}>
+          <div style={{display:"flex",justifyContent:"space-between",alignItems:"center",marginBottom:16}}>
+            <h2 style={{margin:0,fontSize:18,fontWeight:800,color:"#0F172A"}}>📊 {t("Reportes","Reports")}</h2>
+            <button onClick={()=>setShowReportesMenu(false)} style={{background:"#F1F5F9",border:"none",borderRadius:8,padding:"6px 12px",cursor:"pointer",fontSize:14}}>✕</button>
+          </div>
+          <div style={{display:"grid",gap:12}}>
+            <button onClick={()=>{setShowReportesMenu(false);setShowPDF(true);}} style={{textAlign:"left",background:"#F8FAFC",border:"1px solid #E2E8F0",borderRadius:12,padding:16,cursor:"pointer"}}>
+              <div style={{fontSize:15,fontWeight:700,color:"#1E3A5F"}}>📄 {t("Reporte general de clientes","General client report")}</div>
+              <div style={{fontSize:12,color:"#64748B",marginTop:4}}>{t("El reporte en PDF que ya usas.","The PDF report you already use.")}</div>
+            </button>
+            {[["asilo","⚖️",t("Reporte de Asilo","Asylum report"),t("Clientes con asilo en USCIS: recibo, fecha de corte (EOIR) y Otros.","Clients with USCIS asylum: receipt, court date (EOIR) and Other."),"#F5F3FF","#DDD6FE","#6D28D9"],
+              ["permiso","💼",t("Reporte de Permiso de Trabajo","Work permit report"),t("Casos I-765: recibo, si tiene EAD, fecha de vencimiento y renovación.","I-765 cases: receipt, EAD, expiration and renewal."),"#F0FDF4","#BBF7D0","#15803D"],
+              ["foia","📂",t("Reporte de FOIA","FOIA report"),t("Casos FOIA: tipo, número de tracking, fecha de envío y estado.","FOIA cases: type, tracking number, sent date and status."),"#ECFEFF","#A5F3FC","#0E7490"]].map(([k,ic,tit,desc,bg,bd,col])=>(
+              <button key={k} onClick={()=>{setShowReportesMenu(false);setReporteTipo(k);setRaBusq("");setRaPais("");setRaDesde("");setRaHasta("");setRaSel("");setShowReporteAsilo(true);}} style={{textAlign:"left",background:bg,border:"1px solid "+bd,borderRadius:12,padding:16,cursor:"pointer"}}>
+                <div style={{fontSize:15,fontWeight:700,color:col}}>{ic} {tit}</div>
+                <div style={{fontSize:12,color:"#64748B",marginTop:4}}>{desc} {t("Exporta a PDF y Excel.","Exports to PDF and Excel.")}</div>
+              </button>
+            ))}
+          </div>
+        </div>
+      </div>
+    )}
+
+    {/* ── REPORTE DE ASILO (EXCEL + PDF) ─────────────────────────────────── */}
+    {showReporteAsilo&&(()=>{
+      const fmtF=f=>{if(!f)return "";const m=/^(\d{4})-(\d{2})-(\d{2})/.exec(f);return m?`${m[2]}/${m[3]}/${m[1]}`:f;};
+      const base=c=>({nombre:c.nombre||"",email:c.email||"",alien:c.alienNum||"",pais:c.paisOrigen||"",otros:c.otros||""});
+      const esAsiloUscis=ca=>ca.sistema==="uscis"&&/589|asilo/i.test(ca.tipoCaso||"");
+      const esPermiso=ca=>ca.sistema==="uscis"&&/765|permiso/i.test(ca.tipoCaso||"");
+      const esFoia=ca=>ca.sistema==="foia"||/foia/i.test(ca.tipoCaso||"");
+      const RPT={
+        asilo:{titulo:"Reporte de Asilo",archivo:"asilo",fecha:"fechaCorte",fechaLbl:"CORTE",sel:null,
+          filas:()=>clientes.filter(c=>(c.casos||[]).some(esAsiloUscis)).map(c=>{
+            const casos=c.casos||[],us=casos.find(esAsiloUscis)||{};
+            const eoirs=casos.filter(ca=>ca.sistema==="eoir"&&ca.fechaCorte);
+            const eo=eoirs.find(ca=>/asilo/i.test(ca.tipoCaso||""))||eoirs[0]||{};
+            return{id:c.id,...base(c),alien:c.alienNum||us.alienNum||eo.alienNum||"",recibo:us.receiptNum||"",fechaCorte:eo.fechaCorte||""};
+          }),
+          cols:[["Nombre del cliente","nombre",32,46],["Correo electrónico","email",30,50],["Número A","alien",16,26],["País de origen","pais",18,26],["Recibo (Asilo USCIS)","recibo",22,34],["Fecha de corte (EOIR)","fechaCorte",20,30,"fecha"],["Otros","otros",42,65,"largo"]]},
+        permiso:{titulo:"Reporte de Permiso de Trabajo",archivo:"permiso-trabajo",fecha:"eadVence",fechaLbl:"EAD VENCE",
+          sel:{k:"tieneEAD",lbl:"¿TIENE EAD?",opts:["Sí","No","Sin dato"]},
+          filas:()=>clientes.flatMap(c=>(c.casos||[]).map((ca,i)=>[ca,i]).filter(([ca])=>esPermiso(ca)).map(([ca,i])=>({id:c.id+"-"+i,...base(c),alien:c.alienNum||ca.alienNum||"",
+            recibo:ca.receiptNum||"",tieneEAD:ca.tieneEAD==="si"?"Sí":ca.tieneEAD==="no"?"No":"Sin dato",eadVence:ca.tieneEAD==="si"?(ca.eadVence||""):"",
+            renovacion:ca.tieneEAD==="si"?(ca.eadRenovado==="si"?"Renovado":ca.eadRenovado==="no"?"Pendiente renovar":""):""}))),
+          cols:[["Nombre del cliente","nombre",30,42],["Correo electrónico","email",28,44],["Número A","alien",15,24],["País de origen","pais",16,22],["Recibo (I-765)","recibo",20,30],["¿Tiene EAD?","tieneEAD",12,16,"centro"],["EAD vence","eadVence",14,24,"fecha"],["Renovación","renovacion",18,26],["Otros","otros",36,49,"largo"]]},
+        foia:{titulo:"Reporte de FOIA",archivo:"foia",fecha:"fechaEnvio",fechaLbl:"ENVIADO",
+          sel:{k:"estado",lbl:"ESTADO FOIA",opts:[...FOIA_ESTADOS,"Sin dato"]},
+          filas:()=>clientes.flatMap(c=>(c.casos||[]).map((ca,i)=>[ca,i]).filter(([ca])=>esFoia(ca)).map(([ca,i])=>({id:c.id+"-"+i,...base(c),alien:c.alienNum||ca.alienNum||"",
+            tipo:(ca.tipoCaso||"FOIA").replace(/^FOIA\s*-\s*/i,"").replace(/^Expediente\s*/i,"")||"FOIA",tracking:ca.foiaTracking||"",fechaEnvio:ca.fechaCorte||"",estado:ca.foiaEstado||"Sin dato"}))),
+          cols:[["Nombre del cliente","nombre",30,42],["Correo electrónico","email",28,44],["Número A","alien",15,24],["País de origen","pais",16,22],["Tipo de FOIA","tipo",16,24],["Número de tracking","tracking",22,32],["Fecha de envío","fechaEnvio",14,22,"fecha"],["Estado","estado",18,26],["Otros","otros",34,41,"largo"]]},
+      };
+      const R=RPT[reporteTipo]||RPT.asilo;
+      const unidad=reporteTipo==="asilo"?"clientes":"registros";
+      const todas=R.filas();
+      const paises=[...new Set(todas.map(r=>r.pais).filter(Boolean))].sort();
+      const filas=todas.filter(r=>{
+        if(raBusq){const q=raBusq.toLowerCase();if(!(Object.values(r).join(" ").toLowerCase().includes(q)))return false;}
+        if(raPais&&r.pais!==raPais)return false;
+        if(R.sel&&raSel&&r[R.sel.k]!==raSel)return false;
+        const f=r[R.fecha];
+        if(raDesde&&(!f||f<raDesde))return false;
+        if(raHasta&&(!f||f>raHasta))return false;
+        return true;
+      }).sort((a,b)=>{
+        const fa=a[R.fecha],fb=b[R.fecha];
+        if(fa&&fb)return fa.localeCompare(fb);
+        if(fa)return -1;if(fb)return 1;return a.nombre.localeCompare(b.nombre);
+      });
+      const nombreOficina=officeData?.name||"Mi Oficina";
+      const fechaHoy=new Date().toLocaleDateString("es-US",{day:"numeric",month:"long",year:"numeric"});
+      const COLS=R.cols.map(c=>c[0]);const NC=COLS.length;const LETRA=String.fromCharCode(64+NC);
+      const valor=(r,c)=>c[4]==="fecha"?fmtF(r[c[1]]):(r[c[1]]||"");
+      const filtrosTxt=[raPais&&("País: "+raPais),R.sel&&raSel&&(R.sel.lbl.charAt(0)+R.sel.lbl.slice(1).toLowerCase()+": "+raSel),raDesde&&(R.fechaLbl.charAt(0)+R.fechaLbl.slice(1).toLowerCase()+" desde "+fmtF(raDesde)),raHasta&&("hasta "+fmtF(raHasta)),raBusq&&("Búsqueda: "+raBusq)].filter(Boolean).join("  ·  ");
+      const archivo="reporte-"+R.archivo+"-"+new Date().toISOString().slice(0,10);
+
+      const exportarExcel=async()=>{
+        if(!window.ExcelJS){
+          if(!window.XLSX){showToastFn("No se pudo cargar Excel, recarga la página","error");return;}
+          const ws=window.XLSX.utils.aoa_to_sheet([COLS,...filas.map(r=>R.cols.map(c=>valor(r,c)))]);
+          const wb=window.XLSX.utils.book_new();window.XLSX.utils.book_append_sheet(wb,ws,R.titulo.slice(0,31));window.XLSX.writeFile(wb,archivo+".xlsx");return;
+        }
+        const wb=new window.ExcelJS.Workbook();wb.creator=nombreOficina;
+        const ws=wb.addWorksheet(R.titulo.slice(0,31),{views:[{state:"frozen",ySplit:4}],pageSetup:{orientation:"landscape",fitToPage:true,fitToWidth:1,fitToHeight:0}});
+        const azul="FF1E3A5F",claro="FFA8C4E0",borde={style:"thin",color:{argb:"FFE2E8F0"}};
+        ws.columns=R.cols.map(c=>({width:c[2]}));
+        ws.mergeCells("A1:"+LETRA+"1");ws.mergeCells("A2:"+LETRA+"2");
+        const t1=ws.getCell("A1");t1.value=nombreOficina+" — "+R.titulo;t1.font={bold:true,size:15,color:{argb:"FFFFFFFF"}};
+        const t2=ws.getCell("A2");t2.value=`${fechaHoy}   |   ${filas.length} ${unidad}   |   ${user.email}   |   CONFIDENCIAL`+(filtrosTxt?`   |   ${filtrosTxt}`:"");t2.font={size:10,color:{argb:claro}};
+        [1,2].forEach(n=>{const r=ws.getRow(n);r.height=n===1?28:20;for(let c=1;c<=NC;c++){r.getCell(c).fill={type:"pattern",pattern:"solid",fgColor:{argb:azul}};r.getCell(c).alignment={vertical:"middle",indent:1};}});
+        ws.getRow(3).height=6;
+        const h=ws.getRow(4);h.values=COLS;h.height=24;
+        h.eachCell(c=>{c.font={bold:true,color:{argb:"FFFFFFFF"},size:10};c.fill={type:"pattern",pattern:"solid",fgColor:{argb:azul}};c.alignment={vertical:"middle",indent:1};c.border={bottom:borde};});
+        filas.forEach((r,i)=>{
+          const row=ws.addRow(R.cols.map(c=>{const v=r[c[1]]||"";if(c[4]!=="fecha")return v;const m=/^(\d{4})-(\d{2})-(\d{2})/.exec(v);return m?new Date(Date.UTC(+m[1],+m[2]-1,+m[3])):v;}));
+          row.height=20;
+          row.eachCell({includeEmpty:true},(c,col)=>{
+            c.border={top:borde,bottom:borde,left:borde,right:borde};
+            const tipo=R.cols[col-1]&&R.cols[col-1][4];
+            c.alignment={vertical:"middle",wrapText:tipo==="largo",indent:1,horizontal:(tipo==="fecha"||tipo==="centro")?"center":undefined};
+            if(tipo==="fecha")c.numFmt="mm/dd/yyyy";
+            c.font={size:10,color:{argb:"FF1E293B"},bold:col===1};
+            if(col===1)c.font={size:10,bold:true,color:{argb:azul}};
+            if(i%2===1)c.fill={type:"pattern",pattern:"solid",fgColor:{argb:"FFF8FAFC"}};
+          });
+        });
+        ws.autoFilter={from:{row:4,column:1},to:{row:4,column:NC}};
+        const buf=await wb.xlsx.writeBuffer();
+        const url=URL.createObjectURL(new Blob([buf],{type:"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"}));
+        const a=document.createElement("a");a.href=url;a.download=archivo+".xlsx";document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),2000);
+        showToastFn("Excel: "+filas.length+" "+unidad);
+      };
+
+      const exportarPDF=()=>{
+        const jsPDF=(window.jspdf&&window.jspdf.jsPDF)?window.jspdf.jsPDF:window.jsPDF;
+        if(!jsPDF){showToastFn("Error cargando PDF. Recarga la página.","error");return;}
+        const limpio=x=>String(x||"").normalize("NFD").replace(/[̀-ͯ]/g,"").replace(/[^\x20-\x7E]/g,"").trim();
+        const pdf=new jsPDF({orientation:"landscape",unit:"mm",format:"a4"});
+        const W=297,M=10;
+        pdf.setFillColor(30,58,95);pdf.rect(0,0,W,26,"F");
+        pdf.setTextColor(255,255,255);pdf.setFontSize(12);pdf.setFont("helvetica","bold");
+        pdf.text(limpio(nombreOficina)+"  -  "+limpio(R.titulo),M,10);
+        pdf.setFontSize(7.5);pdf.setFont("helvetica","normal");pdf.setTextColor(168,196,224);
+        pdf.text(limpio(fechaHoy)+"   |   "+filas.length+" "+unidad+"   |   "+limpio(user.email)+(filtrosTxt?"   |   "+limpio(filtrosTxt):""),M,17);
+        pdf.setFillColor(44,76,116);pdf.setDrawColor(90,120,160);pdf.setLineWidth(0.2);pdf.roundedRect(W-M-30,7,28,7,1.5,1.5,"FD");
+        pdf.setTextColor(203,216,232);pdf.setFontSize(6.5);pdf.text("Confidencial",W-M-29,12);
+        pdf.autoTable({
+          startY:30,
+          head:[COLS.map(limpio)],
+          body:filas.map(r=>R.cols.map(c=>limpio(valor(r,c))||"-")),
+          styles:{fontSize:7.5,cellPadding:[3,4],overflow:"linebreak",valign:"middle",textColor:[30,41,59],lineColor:[226,232,240],lineWidth:0.1},
+          headStyles:{fillColor:[30,58,95],textColor:[255,255,255],fontStyle:"bold",fontSize:7.5,cellPadding:[4,4],lineWidth:0},
+          alternateRowStyles:{fillColor:[248,250,252]},
+          columnStyles:Object.fromEntries(R.cols.map((c,i)=>[i,{cellWidth:c[3],...(i===0?{fontStyle:"bold",textColor:[30,58,95]}:{}),...((c[4]==="fecha"||c[4]==="centro")?{halign:"center"}:{})}])),
+          margin:{left:M,right:M},tableLineColor:[226,232,240],tableLineWidth:0.1
+        });
+        const pc=pdf.internal.getNumberOfPages();
+        for(let i=1;i<=pc;i++){pdf.setPage(i);const pH=pdf.internal.pageSize.height;pdf.setDrawColor(226,232,240);pdf.setLineWidth(0.3);pdf.line(M,pH-8,W-M,pH-8);pdf.setFontSize(6.5);pdf.setTextColor(148,163,184);pdf.setFont("helvetica","normal");pdf.text("CONFIDENCIAL - Solo para uso interno  |  "+limpio(nombreOficina)+"  |  Pag "+i+" de "+pc,M,pH-3.5);}
+        pdf.save(archivo+".pdf");showToastFn("PDF: "+filas.length+" "+unidad);
+      };
+
+      const inp={padding:"8px 10px",borderRadius:8,border:"1px solid #D1D5DB",fontSize:13,background:"#fff"};
+      const th={padding:"14px 16px",fontSize:12.5,fontWeight:700,color:"#fff",textAlign:"left",whiteSpace:"nowrap"};
+      const td={padding:"14px 16px",fontSize:13,color:"#1E293B",borderRight:"1px solid #E2E8F0",borderBottom:"1px solid #E2E8F0",verticalAlign:"middle"};
+      const btn=(bg)=>({background:bg,border:"none",borderRadius:8,color:"#fff",padding:"9px 16px",cursor:filas.length?"pointer":"not-allowed",fontSize:13,fontWeight:700,opacity:filas.length?1:0.5});
+      return(
+      <div style={{position:"fixed",inset:0,background:"rgba(15,23,42,0.75)",zIndex:200,display:"flex",alignItems:"flex-start",justifyContent:"center",padding:"20px 12px",overflowY:"auto"}}>
+        <div style={{background:"#fff",borderRadius:14,width:"100%",maxWidth:1250,boxShadow:"0 24px 80px rgba(0,0,0,0.35)",overflow:"hidden"}}>
+          <div style={{background:"#1E3A5F",padding:"26px 32px",display:"flex",alignItems:"flex-start",justifyContent:"space-between",gap:16,flexWrap:"wrap"}}>
+            <div>
+              <div style={{fontSize:22,fontWeight:800,color:"#fff"}}>{nombreOficina} <span style={{fontWeight:500,color:"#A8C4E0",fontSize:17}}>— {R.titulo}</span></div>
+              <div style={{fontSize:13,color:"#A8C4E0",marginTop:8}}>{fechaHoy} &nbsp;|&nbsp; {filas.length} {unidad}{filas.length!==todas.length?` (${t("de","of")} ${todas.length})`:""} &nbsp;|&nbsp; {user.email}</div>
+            </div>
+            <div style={{display:"flex",gap:8,alignItems:"center",flexWrap:"wrap"}}>
+              <span style={{background:"rgba(255,255,255,0.08)",border:"1px solid rgba(255,255,255,0.25)",color:"#CBD8E8",borderRadius:7,padding:"7px 12px",fontSize:12}}>Confidencial</span>
+              <button onClick={exportarPDF} disabled={!filas.length} style={btn("#DC2626")}>📄 PDF</button>
+              <button onClick={exportarExcel} disabled={!filas.length} style={btn("#16A34A")}>⬇️ Excel</button>
+              <button onClick={()=>setShowReporteAsilo(false)} style={{background:"rgba(255,255,255,0.12)",border:"1px solid rgba(255,255,255,0.25)",borderRadius:8,color:"#fff",padding:"9px 14px",cursor:"pointer",fontSize:13}}>✕</button>
+            </div>
+          </div>
+          <div style={{padding:"14px 32px",display:"flex",gap:10,flexWrap:"wrap",alignItems:"flex-end",borderBottom:"1px solid #E2E8F0",background:"#F8FAFC"}}>
+            <div style={{flex:"1 1 220px"}}><div style={{fontSize:11,fontWeight:600,color:"#64748B",marginBottom:3}}>{t("BUSCAR","SEARCH")}</div>
+              <input value={raBusq} onChange={e=>setRaBusq(e.target.value)} placeholder={t("Nombre, número A, recibo...","Name, A#, receipt...")} style={{...inp,width:"100%"}}/></div>
+            <div><div style={{fontSize:11,fontWeight:600,color:"#64748B",marginBottom:3}}>{t("PAÍS","COUNTRY")}</div>
+              <select value={raPais} onChange={e=>setRaPais(e.target.value)} style={inp}><option value="">{t("Todos","All")}</option>{paises.map(p=><option key={p} value={p}>{p}</option>)}</select></div>
+            {R.sel&&<div><div style={{fontSize:11,fontWeight:600,color:"#64748B",marginBottom:3}}>{R.sel.lbl}</div>
+              <select value={raSel} onChange={e=>setRaSel(e.target.value)} style={inp}><option value="">{t("Todos","All")}</option>{R.sel.opts.map(o=><option key={o} value={o}>{o}</option>)}</select></div>}
+            <div><div style={{fontSize:11,fontWeight:600,color:"#64748B",marginBottom:3}}>{R.fechaLbl} {t("DESDE","FROM")}</div>
+              <input type="date" value={raDesde} onChange={e=>setRaDesde(e.target.value)} style={inp}/></div>
+            <div><div style={{fontSize:11,fontWeight:600,color:"#64748B",marginBottom:3}}>{R.fechaLbl} {t("HASTA","TO")}</div>
+              <input type="date" value={raHasta} onChange={e=>setRaHasta(e.target.value)} style={inp}/></div>
+            {(raBusq||raPais||raDesde||raHasta||raSel)&&<button onClick={()=>{setRaBusq("");setRaPais("");setRaDesde("");setRaHasta("");setRaSel("");}} style={{...inp,cursor:"pointer",color:"#1E3A5F",fontWeight:600}}>{t("Limpiar filtros","Clear filters")}</button>}
+          </div>
+          <div style={{padding:"20px 32px 28px",overflowX:"auto"}}>
+            <table style={{width:"100%",borderCollapse:"collapse",border:"1px solid #E2E8F0"}}>
+              <thead><tr style={{background:"#1E3A5F"}}>{COLS.map(h=><th key={h} style={th}>{h}</th>)}</tr></thead>
+              <tbody>
+                {filas.length===0&&<tr><td colSpan={NC} style={{...td,padding:34,textAlign:"center",color:"#94A3B8"}}>{t("No hay registros que coincidan.","No matching records.")}</td></tr>}
+                {filas.map((r,i)=>(
+                  <tr key={r.id} style={{background:i%2?"#F8FAFC":"#fff"}}>
+                    {R.cols.map((c,j)=>{
+                      const tipo=c[4];
+                      const st={...td,...(j===0?{fontWeight:700,color:"#1E3A5F"}:{}),...((tipo==="fecha"||tipo==="centro")?{textAlign:"center",whiteSpace:"nowrap"}:{}),...(tipo==="largo"?{maxWidth:280,whiteSpace:"pre-wrap"}:{}),...(["alien","recibo","tracking"].includes(c[1])?{whiteSpace:"nowrap"}:{}),...(j===NC-1?{borderRight:"none"}:{})};
+                      return <td key={c[1]} style={st}>{valor(r,c)||"—"}</td>;
+                    })}
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+            <div style={{marginTop:14,paddingTop:10,borderTop:"1px solid #E2E8F0",fontSize:11,color:"#94A3B8"}}>CONFIDENCIAL — Solo para uso interno &nbsp;|&nbsp; {nombreOficina}</div>
+          </div>
+        </div>
+      </div>);
+    })()}
+
+    {/* ── FORMA ASILO NEW ────────────────────────────────────────────────── */}
+    {showAsiloNew&&(()=>{
+      const delTipo=asiloSubs.filter(b=>(b.tipoFormulario||"ASILO")===formTipo);
+      const lista=delTipo.filter(b=>asiloTab==="pendientes"?b.estado!=="procesado":b.estado==="procesado");
+      const msgWA=`Hola, por favor llene ${formCfg.wa} desde su teléfono en este enlace: ${asiloLink}`;
+      const etiqueta=k=>k.replace(/_/g," ").replace(/([a-z])([A-Z])/g,"$1 $2").replace(/^./,m=>m.toUpperCase());
+      const valor=v=>Array.isArray(v)?(v.length?v.map(x=>typeof x==="object"?Object.values(x).filter(Boolean).join(" · "):x).join("\n"):"—"):(typeof v==="object"&&v!==null?Object.entries(v).map(([a,b])=>`${a}: ${b}`).join("\n"):(v===true?"Sí":v===false?"No":(v||"—")));
+      return(
+      <div style={{position:"fixed",inset:0,background:"rgba(15,23,42,0.75)",zIndex:200,display:"flex",alignItems:"flex-start",justifyContent:"center",padding:"20px 12px",overflowY:"auto"}}>
+        <div style={{background:"#fff",borderRadius:20,width:"100%",maxWidth:1000,boxShadow:"0 24px 80px rgba(0,0,0,0.35)",overflow:"hidden"}}>
+          <div style={{background:"linear-gradient(135deg,#0F172A 0%,#1E3A6E 100%)",padding:"20px 24px",display:"flex",alignItems:"center",justifyContent:"space-between",gap:12,flexWrap:"wrap"}}>
+            <div style={{fontSize:20,fontWeight:800,color:"#fff",display:"flex",alignItems:"center",gap:10}}>
+              {formCfg.icono} {formCfg.titulo}
+              {pendientesDe(formTipo)>0&&<span style={{background:"#EF4444",color:"#fff",borderRadius:20,padding:"2px 9px",fontSize:12,fontWeight:700}}>{pendientesDe(formTipo)} nueva(s)</span>}
+            </div>
+            <div style={{display:"flex",gap:8}}>
+              <button onClick={loadAsilo} disabled={asiloLoading} style={{background:"rgba(255,255,255,0.12)",border:"1px solid rgba(255,255,255,0.2)",borderRadius:8,color:"#fff",padding:"7px 14px",cursor:"pointer",fontSize:12,fontWeight:600}}>{asiloLoading?"⏳ Cargando...":"🔄 Actualizar"}</button>
+              <button onClick={()=>{setShowAsiloNew(false);setAsiloAbierto(null);}} style={{background:"rgba(255,255,255,0.12)",border:"1px solid rgba(255,255,255,0.2)",borderRadius:8,color:"#fff",padding:"7px 14px",cursor:"pointer",fontSize:12}}>✕ Cerrar</button>
+            </div>
+          </div>
+
+          {/* Link para enviar */}
+          <div style={{padding:"16px 24px",background:"#F0FDF4",borderBottom:"1px solid #BBF7D0"}}>
+            <div style={{fontSize:12,fontWeight:700,color:"#166534",marginBottom:6}}>LINK DEL FORMULARIO (el mismo para todos los clientes)</div>
+            <div style={{display:"flex",gap:8,flexWrap:"wrap"}}>
+              <input readOnly value={asiloLink} onFocus={e=>e.target.select()} style={{flex:"1 1 280px",padding:"9px 12px",borderRadius:8,border:"1px solid #86EFAC",fontSize:13,fontFamily:"monospace",background:"#fff"}}/>
+              <button onClick={()=>{navigator.clipboard?.writeText(asiloLink).then(()=>showToastFn("Link copiado")).catch(()=>showToastFn("No se pudo copiar","error"));}} style={{background:"#fff",border:"1px solid #86EFAC",borderRadius:8,padding:"9px 14px",cursor:"pointer",fontSize:13,fontWeight:600,color:"#166534"}}>📋 Copiar</button>
+              <a href={"https://wa.me/?text="+encodeURIComponent(msgWA)} target="_blank" rel="noopener noreferrer" style={{background:"#25D366",borderRadius:8,padding:"9px 14px",fontSize:13,fontWeight:700,color:"#fff",textDecoration:"none"}}>💬 Enviar por WhatsApp</a>
+            </div>
+          </div>
+
+          {formTipo==="DIRECCION"&&<div style={{margin:"12px 24px 0",background:"#F8FAFC",border:"1px solid #E2E8F0",borderRadius:10,padding:"10px 14px",fontSize:12.5,color:"#334155",lineHeight:1.5}}>
+            📌 {t("Recuerda: USCIS pide el AR-11 dentro de 10 días de la mudanza, y la corte pide el EOIR-33 dentro de 5 días. Actualiza también la dirección en cada caso pendiente.","Reminder: USCIS requires the AR-11 within 10 days of moving, and the court requires the EOIR-33 within 5 days. Also update the address on each pending case.")}
+          </div>}
+          <div style={{display:"flex",gap:6,padding:"12px 24px 0"}}>
+            {[["pendientes","Nuevas"],["procesadas","Procesadas"]].map(([k,l])=>(
+              <button key={k} onClick={()=>{setAsiloTab(k);setAsiloAbierto(null);}} style={{padding:"8px 16px",borderRadius:"8px 8px 0 0",border:"1px solid #E2E8F0",borderBottom:asiloTab===k?"2px solid #2563EB":"1px solid #E2E8F0",background:asiloTab===k?"#EFF6FF":"#fff",fontWeight:700,fontSize:13,cursor:"pointer",color:asiloTab===k?"#1D4ED8":"#64748B"}}>
+                {l} ({delTipo.filter(b=>k==="pendientes"?b.estado!=="procesado":b.estado==="procesado").length})
+              </button>
+            ))}
+          </div>
+
+          <div style={{padding:"12px 24px 24px"}}>
+            {lista.length===0&&<div style={{padding:36,textAlign:"center",color:"#94A3B8",fontSize:14}}>{asiloLoading?"Cargando...":(asiloTab==="pendientes"?"No hay formas nuevas.":"No hay formas procesadas.")}</div>}
+            {lista.map(b=>{
+              const abierto=asiloAbierto===b.id;
+              const cli=b.clienteId?clientes.find(c=>c.id===b.clienteId):null;
+              return(
+              <div key={b.id} style={{border:"1px solid #E2E8F0",borderRadius:12,marginBottom:10,overflow:"hidden"}}>
+                <div onClick={()=>{setAsiloAbierto(abierto?null:b.id);setAsiloVincular("");}} style={{padding:"12px 16px",display:"flex",justifyContent:"space-between",alignItems:"center",gap:10,cursor:"pointer",background:abierto?"#F8FAFC":"#fff"}}>
+                  <div>
+                    <div style={{fontWeight:700,color:"#1E3A5F",fontSize:15}}>{b.nombre||"(Sin nombre)"}</div>
+                    <div style={{fontSize:12,color:"#64748B",marginTop:2}}>
+                      {b.paisOrigen||"—"} · A# {b.alienNum||"—"} · {b.telefono||"—"} · Recibido {b.fechaEnvio?new Date(b.fechaEnvio).toLocaleString("es-MX"):"—"}
+                      {cli&&<> · Cliente: <b>{cli.nombre}</b></>}
+                    </div>
+                  </div>
+                  <span style={{fontSize:13,color:"#2563EB",fontWeight:600,whiteSpace:"nowrap"}}>{abierto?"▲ Cerrar":"▼ Ver respuestas"}</span>
+                </div>
+                {abierto&&(
+                  <div style={{padding:"4px 16px 16px",borderTop:"1px solid #E2E8F0"}}>
+                    {b.secciones?(<div style={{margin:"12px 0"}}>
+                      {(b.foto||b.firma||(b.fotos||[]).length>0)&&<div style={{display:"flex",gap:16,flexWrap:"wrap",marginBottom:14}}>
+                        {(b.fotos||[]).map((f,i)=><div key={i}><div style={{fontSize:11,fontWeight:700,color:"#64748B",marginBottom:4,maxWidth:240}}>{(f.l||"FOTO").toUpperCase()}</div><a href={f.src} download={`foto-${i+1}-${(b.nombre||"cliente").replace(/\s+/g,"-")}.jpg`}><img src={f.src} alt={f.l} style={{width:240,maxHeight:160,objectFit:"contain",background:"#F8FAFC",borderRadius:10,border:"1px solid #E2E8F0"}}/></a></div>)}
+                        {b.foto&&<div><div style={{fontSize:11,fontWeight:700,color:"#64748B",marginBottom:4}}>FOTO</div><a href={b.foto} download={`foto-${(b.nombre||"cliente").replace(/\s+/g,"-")}.jpg`}><img src={b.foto} alt="Foto" style={{width:130,borderRadius:10,border:"1px solid #E2E8F0"}}/></a></div>}
+                        {b.firma&&<div><div style={{fontSize:11,fontWeight:700,color:"#64748B",marginBottom:4}}>FIRMA</div><img src={b.firma} alt="Firma" style={{width:260,height:110,objectFit:"contain",background:"#fff",borderRadius:10,border:"1px solid #E2E8F0"}}/></div>}
+                      </div>}
+                      {b.secciones.map(sec=>(
+                        <div key={sec.titulo} style={{marginBottom:14}}>
+                          <div style={{fontSize:13,fontWeight:800,color:"#1E3A6E",textTransform:"uppercase",background:"#EFF6FF",padding:"6px 10px",borderRadius:6,marginBottom:8}}>{sec.titulo}</div>
+                          <div style={{display:"grid",gridTemplateColumns:"repeat(auto-fill,minmax(280px,1fr))",gap:"8px 18px"}}>
+                            {sec.campos.map((c,i)=>(
+                              <div key={i} style={{borderBottom:"1px dashed #E2E8F0",paddingBottom:6,gridColumn:(c.v||"").length>120?"1 / -1":undefined}}>
+                                <div style={{fontSize:11,fontWeight:700,color:"#64748B"}}>{c.l}</div>
+                                <div style={{fontSize:14,color:"#0F172A",whiteSpace:"pre-wrap",wordBreak:"break-word"}}>{c.v}</div>
+                              </div>
+                            ))}
+                          </div>
+                        </div>
+                      ))}
+                    </div>):(
+                    <div style={{display:"grid",gridTemplateColumns:"repeat(auto-fill,minmax(280px,1fr))",gap:"8px 18px",margin:"12px 0"}}>
+                      {Object.entries(asiloRespuestas(b)).map(([k,v])=>(
+                        <div key={k} style={{borderBottom:"1px dashed #E2E8F0",paddingBottom:6}}>
+                          <div style={{fontSize:11,fontWeight:700,color:"#64748B",textTransform:"uppercase"}}>{etiqueta(k)}</div>
+                          <div style={{fontSize:14,color:"#0F172A",whiteSpace:"pre-wrap",wordBreak:"break-word"}}>{valor(v)}</div>
+                        </div>
+                      ))}
+                    </div>)}
+                    <div style={{display:"flex",gap:8,flexWrap:"wrap",alignItems:"center",paddingTop:8,borderTop:"1px solid #F1F5F9"}}>
+                      {b.estado!=="procesado"&&<>
+                        <button onClick={()=>activarAsilo(b)} style={{background:"#2563EB",color:"#fff",border:"none",borderRadius:8,padding:"8px 14px",fontWeight:700,fontSize:13,cursor:"pointer"}}>➕ Crear cliente nuevo</button>
+                        <select value={asiloVincular} onChange={e=>setAsiloVincular(e.target.value)} style={{padding:"8px 10px",borderRadius:8,border:"1px solid #D1D5DB",fontSize:13,maxWidth:260}}>
+                          <option value="">Vincular a cliente existente...</option>
+                          {[...clientes].sort((a,c)=>(a.nombre||"").localeCompare(c.nombre||"")).map(c=><option key={c.id} value={c.id}>{c.nombre}{c.alienNum?` — A# ${c.alienNum}`:""}</option>)}
+                        </select>
+                        <button onClick={()=>vincularAsilo(b,asiloVincular)} disabled={!asiloVincular} style={{background:asiloVincular?"#0F766E":"#CBD5E1",color:"#fff",border:"none",borderRadius:8,padding:"8px 14px",fontWeight:700,fontSize:13,cursor:asiloVincular?"pointer":"not-allowed"}}>🔗 Vincular</button>
+                      </>}
+                      <button onClick={()=>descargarFormPDF(b)} style={{background:"#1E3A5F",color:"#fff",border:"none",borderRadius:8,padding:"8px 14px",fontWeight:700,fontSize:13,cursor:"pointer"}}>📄 Descargar PDF</button>
+                      <button onClick={()=>eliminarAsilo(b)} style={{marginLeft:"auto",background:"#FEF2F2",color:"#DC2626",border:"1px solid #FECACA",borderRadius:8,padding:"8px 14px",fontWeight:600,fontSize:13,cursor:"pointer"}}>🗑 Eliminar</button>
+                    </div>
+                  </div>
+                )}
+              </div>);
+            })}
+          </div>
+        </div>
+      </div>);
+    })()}
 
     {showPDF&&(()=>{
       const pdfClientes=clientes.filter(c=>{
@@ -5717,13 +7141,19 @@ Gracias — ${officeData?.name||"ImmigPath"}`;
 //  Editor de Caso simplificado 
 function CasoEditorSimple({caso,onChange,onDelete,isAdmin=true,equipo=[],clienteId=null,clienteNombre="",todosCasos=[],onIniciarServicio=()=>{}}){
   const sys=SISTEMAS[caso.sistema]||SISTEMAS.uscis;
+  const[cambiarSis,setCambiarSis]=useState(false);
   return(<div style={{background:"#F8FAFC",border:`2px solid ${sys.border}`,borderRadius:10,padding:"14px",marginBottom:12}}>
-    <div style={{display:"flex",justifyContent:"space-between",alignItems:"center",marginBottom:12}}>
-      <div style={{display:"flex",gap:6}}>
+    <div style={{display:"flex",justifyContent:"space-between",alignItems:"center",marginBottom:12,gap:8,flexWrap:"wrap"}}>
+      {!cambiarSis?<div style={{display:"flex",alignItems:"center",gap:10}}>
+        <span style={{fontSize:12,fontWeight:700,color:sys.color,background:sys.bg,border:`1px solid ${sys.border}`,borderRadius:6,padding:"3px 9px"}}>{sys.icon} {sys.label}</span>
+        <button onClick={()=>setCambiarSis(true)} style={{background:"none",border:"none",color:"#94A3B8",fontSize:11.5,cursor:"pointer",textDecoration:"underline",padding:0,fontFamily:"inherit"}}>{t("cambiar sistema","change system")}</button>
+      </div>:
+      <div style={{display:"flex",gap:6,alignItems:"center",flexWrap:"wrap"}}>
         {Object.entries(SISTEMAS).map(([k,s])=>(
-          <button key={k} onClick={()=>onChange({...caso,sistema:k,tipoCaso:""})} style={{padding:"5px 10px",borderRadius:7,border:caso.sistema===k?`2px solid ${s.color}`:"1px solid #E2E8F0",background:caso.sistema===k?s.bg:"#fff",color:caso.sistema===k?s.color:"#374151",fontWeight:caso.sistema===k?700:400,fontSize:12,cursor:"pointer"}}>{s.icon} {s.label}</button>
+          <button key={k} onClick={()=>{if(k!==caso.sistema&&caso.tipoCaso&&!window.confirm(t("Al cambiar de sistema se borra el tipo de caso. ¿Continuar?","Changing system clears the case type. Continue?")))return;if(k!==caso.sistema)onChange({...caso,sistema:k,tipoCaso:""});setCambiarSis(false);}} style={{padding:"5px 10px",borderRadius:7,border:caso.sistema===k?`2px solid ${s.color}`:"1px solid #E2E8F0",background:caso.sistema===k?s.bg:"#fff",color:caso.sistema===k?s.color:"#374151",fontWeight:caso.sistema===k?700:400,fontSize:12,cursor:"pointer"}}>{s.icon} {s.label}</button>
         ))}
-      </div>
+        <button onClick={()=>setCambiarSis(false)} style={{background:"none",border:"none",color:"#94A3B8",fontSize:11.5,cursor:"pointer",padding:"0 4px",fontFamily:"inherit"}}>{t("cancelar","cancel")}</button>
+      </div>}
       <button onClick={onDelete} style={{background:"#FEF2F2",color:"#EF4444",border:"1px solid #FECACA",borderRadius:7,padding:"5px 10px",fontSize:12,cursor:"pointer",fontWeight:600}}>{t("🗑 Eliminar","🗑 Delete")}</button>
     </div>
     <div style={{marginBottom:10}}>
