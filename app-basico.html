@@ -1865,7 +1865,7 @@ const loadTeam=async()=>{
             <input value={búsqueda} onChange={e=>setBúsqueda(e.target.value)} onKeyDown={e=>e.key==="Enter"&&setBusquedaActiva(búsqueda)} placeholder={t("Buscar por nombre, número de recibo o A-Number...","Search by name, receipt number or A-Number...")} style={{flex:1,padding:"10px 0",border:"none",fontSize:13,background:"transparent",outline:"none",minWidth:0}}/>
             <button onClick={()=>setBusquedaActiva(búsqueda)} style={{background:"#2563EB",color:"#fff",border:"none",borderRadius:7,padding:"6px 16px",fontSize:12,fontWeight:700,cursor:"pointer",flexShrink:0}}>{t("Buscar","Search")}</button>
           </div>
-          {busquedaActiva&&<button onClick={()=>{setBúsqueda("");setBusquedaActiva("");}} style={{padding:"10px 14px",borderRadius:10,border:"1px solid #E2E8F0",background:"#fff",color:"#374151",fontSize:13,cursor:"pointer",whiteSpace:"nowrap",flexShrink:0}}>✕ {t("Limpiar","Clear")}</button>}
+          {(búsqueda||busquedaActiva)&&<button onClick={()=>{setBúsqueda("");setBusquedaActiva("");}} style={{padding:"10px 14px",borderRadius:10,border:"1px solid #E2E8F0",background:"#fff",color:"#374151",fontSize:13,cursor:"pointer",whiteSpace:"nowrap",flexShrink:0}}>✕ {t("Limpiar","Clear")}</button>}
         </div>
         <select value={sortBy} onChange={e=>setSortBy(e.target.value)} style={{padding:"10px 14px",borderRadius:10,border:"1px solid #E2E8F0",fontSize:13,background:"#fff",cursor:"pointer",color:"#374151",fontWeight:500}}>
           <option value="fecha">{t("Por próxima fecha","By next date")}</option>
