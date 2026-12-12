@@ -67,6 +67,14 @@ nav{position:fixed;top:0;left:0;right:0;z-index:100;background:rgba(13,27,46,0.9
 .sec-title{font-size:clamp(28px,4vw,42px);font-weight:800;color:var(--navy);line-height:1.2;margin-bottom:14px;letter-spacing:-0.02em;}
 .sec-sub{font-size:17px;color:var(--dgray);line-height:1.7;max-width:560px;}
 
+/* ── VIDEO ────────────────────────────────────────────────────────────────── */
+.video-section{background:linear-gradient(180deg,#0D1B2E 0%,#122040 100%);padding:20px 28px 90px;}
+.video-inner{max-width:900px;margin:0 auto;text-align:center;}
+.video-inner .sec-title{color:#fff;}
+.video-inner .sec-sub{color:rgba(255,255,255,0.6);margin:0 auto 36px;}
+.video-frame{position:relative;border-radius:20px;overflow:hidden;border:1px solid rgba(184,149,42,0.35);box-shadow:0 20px 60px rgba(0,0,0,0.45),0 0 0 6px rgba(184,149,42,0.06);background:#000;aspect-ratio:16/9;}
+.video-frame video{display:block;width:100%;height:100%;object-fit:cover;}
+
 /* ── PROBLEMA ─────────────────────────────────────────────────────────────── */
 .prob-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:24px;margin-top:52px;}
 .prob-card{background:#fff;border-radius:18px;padding:32px;border:1px solid var(--mgray);box-shadow:0 2px 16px rgba(0,0,0,0.04);transition:all .25s;position:relative;overflow:hidden;}
@@ -253,6 +261,23 @@ body.lang-en [data-lang="es"]{display:none!important;}
         <div class="hero-stat-label" data-lang="es">Dias de prueba gratis</div>
         <div class="hero-stat-label" data-lang="en">Days free trial</div>
       </div>
+    </div>
+  </div>
+</section>
+
+<!-- VIDEO -->
+<section class="video-section" id="video">
+  <div class="video-inner fade-in">
+    <div class="sec-tag" data-lang="es">Conoce ImmigPath</div>
+    <div class="sec-tag" data-lang="en">Meet ImmigPath</div>
+    <h2 class="sec-title" data-lang="es">Tu aliado en la gestión migratoria</h2>
+    <h2 class="sec-title" data-lang="en">Your partner in immigration case management</h2>
+    <p class="sec-sub" data-lang="es">Mira en 13 segundos cómo ImmigPath organiza tu oficina.</p>
+    <p class="sec-sub" data-lang="en">See in 13 seconds how ImmigPath organizes your office.</p>
+    <div class="video-frame">
+      <video controls playsinline preload="metadata" poster="video/immigpath-presentacion-poster.jpg">
+        <source src="video/immigpath-presentacion.mp4" type="video/mp4"/>
+      </video>
     </div>
   </div>
 </section>
